@@ -479,9 +479,11 @@ function normalizeProduct(product) {
   return {
     id: String(product.id || crypto.randomUUID()),
     name: String(product.name || "Untitled product"),
+    nameAr: String(product.nameAr || ""),
     price: Number.isFinite(Number(product.price)) ? Number(product.price) : 0,
     icon: String(product.icon || "🎁"),
     description: String(product.description || ""),
+    descriptionAr: String(product.descriptionAr || ""),
     image: String(product.image || "assets/ramoas-box.webp"),
     imagePath: String(product.imagePath || ""),
     stores: Array.isArray(product.stores) ? product.stores.map(store => ({
@@ -496,8 +498,8 @@ function productFromRow(row) {
     ? supabase.storage.from(PRODUCT_BUCKET).getPublicUrl(row.image_path).data.publicUrl
     : "assets/ramoas-box.webp";
   return normalizeProduct({
-    id: row.id, name: row.name_en, price: row.price_egp, icon: row.icon,
-    description: row.description_en, image: image, imagePath: row.image_path,
+    id: row.id, name: row.name_en, nameAr: row.name_ar, price: row.price_egp, icon: row.icon,
+    description: row.description_en, descriptionAr: row.description_ar, image: image, imagePath: row.image_path,
     stores: row.buy_locations
   });
 }
@@ -517,7 +519,7 @@ async function saveImportedCatalog(products) {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(product.id);
     return {
       id: isUuid ? product.id : crypto.randomUUID(),
-      name_en: product.name, name_ar: "", description_en: product.description, description_ar: "",
+      name_en: product.name, name_ar: product.nameAr, description_en: product.description, description_ar: product.descriptionAr,
       price_egp: product.price, icon: product.icon, image_path: product.imagePath || null,
       buy_locations: product.stores, is_active: true, sort_order: index, updated_at: new Date().toISOString()
     };
@@ -531,9 +533,11 @@ function escapeHTML(value) {
       return String(value).replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
     }
     function money(value) {
-      return new Intl.NumberFormat('en-EG', { maximumFractionDigits: 2 }).format(Number(value) || 0) + ' EGP';
-    }
-    function safeUrl(value) {
+  const locale = currentLang === "ar" ? "ar-EG" : "en-EG";
+  const currency = currentLang === "ar" ? "ج.م" : "EGP";
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(Number(value) || 0) + " " + currency;
+}
+function safeUrl(value) {
       try {
         const url = new URL(value);
         return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
@@ -548,40 +552,57 @@ function escapeHTML(value) {
     }
 
     function renderProducts() {
-      const grid = document.getElementById('productsGrid');
-      if (!catalog.products.length) {
-        grid.innerHTML = '<div class="empty-hint">There are no products in the catalogue yet. New items added by the admin will appear here.</div>';
-        return;
-      }
-      grid.innerHTML = catalog.products.map(product => {
-        const storeCount = product.stores.filter(s => s.name || s.address || s.url).length;
-        const locationLabel = storeCount ? `${storeCount} buying ${storeCount === 1 ? 'place' : 'places'} listed` : 'Buying location coming soon';
-        return `<article class="product-card">
-          <div class="product-image"><img src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}" onerror="this.src='assets/ramoas-box.webp'"><span class="product-icon" aria-hidden="true">${escapeHTML(product.icon)}</span></div>
-          <div class="product-info"><div class="product-topline"><h3 class="product-name">${escapeHTML(product.name)}</h3><div class="product-price">${escapeHTML(money(product.price))}</div></div>
-          <p class="product-desc">${escapeHTML(product.description)}</p>
-          <div class="product-bottom"><span class="stock-note">${escapeHTML(locationLabel)}</span><button class="find-btn" data-product="${escapeHTML(product.id)}">${storeCount ? 'Where to buy ↗' : 'View details →'}</button></div></div>
-        </article>`;
-      }).join('');
-      grid.querySelectorAll('[data-product]').forEach(button => button.addEventListener('click', () => openProductDetails(button.dataset.product)));
-    }
+  const grid = document.getElementById("productsGrid");
+  if (!catalog.products.length) {
+    grid.innerHTML = '<div class="empty-hint">' + tr("noProducts") + '</div>';
+    return;
+  }
+  grid.innerHTML = catalog.products.map(product => {
+    const productName = currentLang === "ar" && product.nameAr ? product.nameAr : product.name;
+    const productDescription = currentLang === "ar" && product.descriptionAr ? product.descriptionAr : product.description;
+    const storeCount = product.stores.filter(store => store.name || store.address || store.url).length;
+    const locationLabel = storeCount ? storeCount + " " + tr("buyingPlaces") : tr("buyingComing");
+    return '<article class="product-card">' +
+      '<div class="product-image"><img src="' + escapeHTML(product.image) + '" alt="' + escapeHTML(productName) + '" onerror="this.src=\'assets/ramoas-box.webp\'">' +
+      '<span class="product-icon" aria-hidden="true">' + escapeHTML(product.icon) + '</span></div>' +
+      '<div class="product-info"><div class="product-topline"><h3 class="product-name">' + escapeHTML(productName) + '</h3>' +
+      '<div class="product-price">' + escapeHTML(money(product.price)) + '</div></div>' +
+      '<p class="product-desc">' + escapeHTML(productDescription) + '</p>' +
+      '<div class="product-bottom"><span class="stock-note">' + escapeHTML(locationLabel) + '</span>' +
+      '<button class="find-btn" data-product="' + escapeHTML(product.id) + '">' + (storeCount ? tr("whereToBuy") : tr("viewDetails")) + '</button></div></div></article>';
+  }).join("");
+  grid.querySelectorAll("[data-product]").forEach(button => button.addEventListener("click", () => openProductDetails(button.dataset.product)));
+}
 
-    function openProductDetails(id) {
-      const product = catalog.products.find(item => item.id === id);
-      if (!product) return;
-      const validStores = product.stores.filter(store => store.name || store.address || store.url);
-      const storeMarkup = validStores.length ? validStores.map(store => {
-        const mapsQuery = [store.name, store.address, store.city].filter(Boolean).join(', ');
-        const mapsUrl = mapsQuery ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(mapsQuery) : '';
-        const buyUrl = safeUrl(store.url);
-        return `<div class="store-item"><strong>📍 ${escapeHTML(store.name || 'Buying place')}</strong><p>${escapeHTML([store.address, store.city].filter(Boolean).join(', ') || 'Contact the seller for the exact location.')}${store.note ? '<br>' + escapeHTML(store.note) : ''}</p><div class="store-links">${mapsUrl ? `<a class="map-link" href="${escapeHTML(mapsUrl)}" target="_blank" rel="noopener">Get directions ↗</a>` : ''}${buyUrl ? `<a href="${escapeHTML(buyUrl)}" target="_blank" rel="noopener">Visit / order ↗</a>` : ''}</div></div>`;
-      }).join('') : '<div class="empty-hint">No buying place has been added yet. Check back soon — the store admin can add shop names, addresses and order links from the Admin panel.</div>';
-      document.getElementById('detailTitle').textContent = product.name;
-      document.getElementById('detailModalBody').innerHTML = `<div class="detail-product"><img src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}" onerror="this.src='assets/ramoas-box.webp'"><div><div class="section-kicker">${escapeHTML(product.icon)} RAMOAS COLLECTION</div><h3>${escapeHTML(product.name)}</h3><div class="detail-price">${escapeHTML(money(product.price))}</div><p class="detail-desc">${escapeHTML(product.description)}</p></div></div><div class="store-list"><div class="section-kicker">Where to buy</div>${storeMarkup}</div>`;
-      openModal('detailModal');
-    }
+function openProductDetails(id) {
+  const product = catalog.products.find(item => item.id === id);
+  if (!product) return;
+  const productName = currentLang === "ar" && product.nameAr ? product.nameAr : product.name;
+  const productDescription = currentLang === "ar" && product.descriptionAr ? product.descriptionAr : product.description;
+  const validStores = product.stores.filter(store => store.name || store.address || store.url);
+  const storeMarkup = validStores.length ? validStores.map(store => {
+    const mapsQuery = [store.name, store.address, store.city].filter(Boolean).join(", ");
+    const mapsUrl = mapsQuery ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(mapsQuery) : "";
+    const buyUrl = safeUrl(store.url);
+    return '<div class="store-item"><strong>📍 ' + escapeHTML(store.name || tr("buyingPlace")) + '</strong><p>' +
+      escapeHTML([store.address, store.city].filter(Boolean).join(", ") || tr("contactSeller")) +
+      (store.note ? "<br>" + escapeHTML(store.note) : "") + '</p><div class="store-links">' +
+      (mapsUrl ? '<a class="map-link" href="' + escapeHTML(mapsUrl) + '" target="_blank" rel="noopener">' + tr("directions") + '</a>' : "") +
+      (buyUrl ? '<a href="' + escapeHTML(buyUrl) + '" target="_blank" rel="noopener">' + tr("visitOrder") + '</a>' : "") +
+      '</div></div>';
+  }).join("") : '<div class="empty-hint">' + tr("noBuyingPlace") + '</div>';
+  document.getElementById("detailTitle").textContent = tr("productDetails");
+  document.getElementById("detailModalBody").innerHTML =
+    '<div class="detail-product"><img src="' + escapeHTML(product.image) + '" alt="' + escapeHTML(productName) +
+    '" onerror="this.src=\'assets/ramoas-box.webp\'"><div><div class="section-kicker">' +
+    escapeHTML(product.icon + " " + tr("collectionLabel")) + '</div><h3>' + escapeHTML(productName) +
+    '</h3><div class="detail-price">' + escapeHTML(money(product.price)) + '</div><p class="detail-desc">' +
+    escapeHTML(productDescription) + '</p></div></div><div class="store-list"><div class="section-kicker">' +
+    tr("whereToBuyTitle") + '</div>' + storeMarkup + '</div>';
+  openModal("detailModal");
+}
 
-    function openModal(id) { document.getElementById(id).classList.add('open'); document.body.style.overflow = 'hidden'; }
+function openModal(id) { document.getElementById(id).classList.add('open'); document.body.style.overflow = 'hidden'; }
     function closeModal(id) {
       document.getElementById(id).classList.remove('open');
       if (!document.querySelector('.modal-backdrop.open')) document.body.style.overflow = '';
