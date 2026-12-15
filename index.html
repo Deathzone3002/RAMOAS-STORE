@@ -871,41 +871,50 @@ async function saveProductForm(event) {
   }
 }
 
-function deleteProduct(id) {
+async function deleteProduct(id) {
   const product = catalog.products.find(item => item.id === id);
-  if (!product || !confirm("Delete “" + product.name + "” from the shared catalogue?")) return;
+  if (!product || !confirm(tr("deleteConfirm"))) return;
   try {
-    const result = await supabase.from("products").delete().eq("id", id);
+    const result = await supabase.from("products").delete().eq("id",id);
     if (result.error) throw result.error;
-    if (product.imagePath) await supabase.storage.from(PRODUCT_BUCKET).remove([product.imagePath]);
+    if (product.imagePath) {
+      const remove = await supabase.storage.from(PRODUCT_BUCKET).remove([product.imagePath]);
+      if (remove.error) console.warn("Product image cleanup failed:",remove.error);
+    }
     await loadSharedCatalog();
     renderAdminDashboard();
-    showToast("Product deleted from the shared store.");
+    showToast(tr("productDeleted"));
   } catch (err) {
-    showToast(err.message || "Could not delete this product.");
+    showToast(err.message || tr("loginFailed"));
   }
 }
 
 function exportCatalog() {
-      const blob = new Blob([JSON.stringify(catalog, null, 2)], { type:'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a'); link.href = url; link.download = 'ramoas-catalog-backup.json'; link.click();
-      URL.revokeObjectURL(url); showToast('Catalogue backup exported.');
-    }
-    function importCatalog(event) {
+  const blob = new Blob([JSON.stringify(catalog,null,2)],{type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url; link.download = "ramoas-catalog-backup.json"; link.click();
+  URL.revokeObjectURL(url);
+  showToast(tr("exportDone"));
+}
+
+function importCatalog(event) {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = async () => {
     try {
       const parsed = JSON.parse(reader.result);
-      if (!parsed || !Array.isArray(parsed.products)) throw new Error("This file is not a RAMOAS catalogue backup.");
-      if (!confirm("Import " + parsed.products.length + " product(s) into the shared catalogue?")) return;
+      if (!parsed || !Array.isArray(parsed.products)) throw new Error(tr("importInvalid"));
+      if (!confirm(tr("importConfirm"))) return;
       await saveImportedCatalog(parsed.products);
       renderAdminDashboard();
-      showToast("Shared catalogue backup imported.");
-    } catch (error) { showToast(error.message || "Could not import this backup."); }
-    finally { event.target.value = ""; }
+      showToast(tr("importDone"));
+    } catch (error) {
+      showToast(error.message || tr("loginFailed"));
+    } finally {
+      event.target.value = "";
+    }
   };
   reader.readAsText(file);
 }
@@ -920,6 +929,7 @@ document.getElementById('menuToggle').addEventListener('click', () => {
       document.getElementById('menuToggle').setAttribute('aria-expanded','false');
     }));
 
+    applyLanguage();
     loadSharedCatalog().catch(error => {
       console.error("RAMOAS shared catalogue could not load:", error);
       document.getElementById("productsGrid").innerHTML =
