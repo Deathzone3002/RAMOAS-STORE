@@ -513,9 +513,8 @@ function renderAdminDashboard() {
           <div class="field"><label for="productName">Product name *</label><input id="productName" maxlength="70" value="${escapeHTML(product.name)}" placeholder="e.g. RAMOAS Card Game" required></div>
           <div class="field"><label for="productPrice">Price (EGP) *</label><input id="productPrice" type="number" min="0" step="0.01" value="${escapeHTML(product.price)}" placeholder="150" required></div>
           <div class="field"><label for="productIcon">Product icon / emoji</label><input id="productIcon" maxlength="8" value="${escapeHTML(product.icon)}" placeholder="👑"></div>
-          <div class="field"><label for="productImageUrl">Image URL (optional)</label><input id="productImageUrl" value="${escapeHTML(product.image.startsWith('data:') ? '' : product.image)}" placeholder="https://example.com/photo.jpg"><span class="field-hint">Or upload an image below. Uploaded images are compressed and saved in this browser.</span></div>
+          <div class="field span-2"><label for="productImageFile">Product photo</label><input class="file-input" id="productImageFile" type="file" accept="image/*"><span class="field-hint">Choose a photo directly from your phone gallery or computer. It will be uploaded to shared cloud storage.</span><img id="productImagePreview" src="${escapeHTML(product.image)}" alt="Current product photo" style="display:block;max-width:180px;max-height:120px;object-fit:cover;border-radius:10px;margin-top:6px"></div>
           <div class="field span-2"><label for="productDescription">Short description</label><textarea id="productDescription" maxlength="260" placeholder="Tell customers about this item…">${escapeHTML(product.description)}</textarea></div>
-          <div class="field span-2"><label for="productImageFile">Upload product image</label><input class="file-input" id="productImageFile" type="file" accept="image/*"></div>
         </div>
         <div class="store-editor"><div class="store-editor-head"><h4>📍 Buying places</h4><button type="button" class="small-btn" id="addStore">+ Add place</button></div><div id="storeBlocks"></div><span class="field-hint">Add the shop name and address. A map link is created automatically from the address. You can also add an online order link.</span></div>
         <div class="form-error" id="productFormError" role="alert"></div><div class="form-actions"><button type="button" class="secondary-btn" id="cancelProductForm">Cancel</button><button type="submit" class="full-btn" style="width:auto;min-width:145px">Save product</button></div>
@@ -553,7 +552,9 @@ function renderAdminDashboard() {
       try {
         const dataUrl = await compressImage(file);
         document.getElementById('productForm').dataset.uploadedImage = dataUrl;
-        showToast('Image ready. Save the product to keep it.');
+        const preview = document.getElementById('productImagePreview');
+        if (preview) preview.src = dataUrl;
+        showToast('Image ready. Save the product to upload it for everyone.');
       } catch (error) { showToast('Could not process that image. Try another file.'); }
     }
     function compressImage(file) {
@@ -578,69 +579,117 @@ function renderAdminDashboard() {
       });
     }
 
-    function saveProductForm(event) {
-      event.preventDefault();
-      const error = document.getElementById('productFormError');
-      const name = document.getElementById('productName').value.trim();
-      const priceRaw = document.getElementById('productPrice').value;
-      const price = Number(priceRaw);
-      if (!name) { error.textContent = 'Please enter a product name.'; return; }
-      if (priceRaw === '' || !Number.isFinite(price) || price < 0) { error.textContent = 'Enter a valid price of 0 EGP or more.'; return; }
-      const imageUrl = document.getElementById('productImageUrl').value.trim();
-      const safeImageUrl = imageUrl ? safeUrl(imageUrl) : '';
-      if (imageUrl && !safeImageUrl) { error.textContent = 'The image URL must start with http:// or https://.'; return; }
-      const form = document.getElementById('productForm');
-      let image = form.dataset.uploadedImage || (safeImageUrl || (editingId ? catalog.products.find(p => p.id === editingId).image : 'assets/ramoas-box.webp'));
-      const stores = [...document.querySelectorAll('#storeBlocks .store-block')].map(block => ({
-        name: block.querySelector('.store-name').value.trim(),
-        city: block.querySelector('.store-city').value.trim(),
-        address: block.querySelector('.store-address').value.trim(),
-        url: block.querySelector('.store-url').value.trim(),
-        note: block.querySelector('.store-note').value.trim()
-      })).filter(store => store.name || store.city || store.address || store.url || store.note);
-      for (const store of stores) {
-        if (store.url && !safeUrl(store.url)) { error.textContent = 'A shop link is invalid. Use a full http:// or https:// URL.'; return; }
-      }
-      const updated = normalizeProduct({
-        id: editingId || makeId(), name, price,
-        icon: document.getElementById('productIcon').value.trim() || '🎁',
-        description: document.getElementById('productDescription').value.trim(), image, stores
+    async function saveProductForm(event) {
+  event.preventDefault();
+  const error = document.getElementById("productFormError");
+  const form = document.getElementById("productForm");
+  const submit = form.querySelector('button[type="submit"]');
+  const name = document.getElementById("productName").value.trim();
+  const priceRaw = document.getElementById("productPrice").value;
+  const price = Number(priceRaw);
+  if (!name) { error.textContent = "Please enter a product name."; return; }
+  if (priceRaw === "" || !Number.isFinite(price) || price < 0) { error.textContent = "Enter a valid price of 0 EGP or more."; return; }
+
+  const stores = [...document.querySelectorAll("#storeBlocks .store-block")].map(block => ({
+    name: block.querySelector(".store-name").value.trim(),
+    city: block.querySelector(".store-city").value.trim(),
+    address: block.querySelector(".store-address").value.trim(),
+    url: block.querySelector(".store-url").value.trim(),
+    note: block.querySelector(".store-note").value.trim()
+  })).filter(store => store.name || store.city || store.address || store.url || store.note);
+  for (const store of stores) {
+    if (store.url && !safeUrl(store.url)) { error.textContent = "A shop link is invalid. Use a full http:// or https:// URL."; return; }
+  }
+
+  const existing = editingId ? catalog.products.find(product => product.id === editingId) : null;
+  const productId = editingId || crypto.randomUUID();
+  const oldImagePath = existing?.imagePath || null;
+  let imagePath = oldImagePath;
+  submit.disabled = true; submit.textContent = "Uploading and saving…"; error.textContent = "";
+
+  try {
+    if (form.dataset.uploadedImage) {
+      const imageBlob = await (await fetch(form.dataset.uploadedImage)).blob();
+      const newPath = productId + "/" + crypto.randomUUID() + ".webp";
+      const upload = await supabase.storage.from(PRODUCT_BUCKET).upload(newPath, imageBlob, {
+        contentType: "image/webp", cacheControl: "3600", upsert: false
       });
-      const index = catalog.products.findIndex(item => item.id === updated.id);
-      if (index >= 0) catalog.products[index] = updated; else catalog.products.push(updated);
-      if (saveCatalog()) { editingId = null; renderAdminDashboard(); showToast('Product saved successfully.'); }
+      if (upload.error) throw upload.error;
+      imagePath = newPath;
     }
 
-    function deleteProduct(id) {
-      const product = catalog.products.find(item => item.id === id);
-      if (!product || !confirm(`Delete “${product.name}” from the catalogue?`)) return;
-      catalog.products = catalog.products.filter(item => item.id !== id);
-      if (saveCatalog()) { renderAdminDashboard(); showToast('Product deleted.'); }
+    const payload = {
+      id: productId,
+      name_en: name,
+      name_ar: "",
+      description_en: document.getElementById("productDescription").value.trim(),
+      description_ar: "",
+      price_egp: price,
+      icon: document.getElementById("productIcon").value.trim() || "🎁",
+      image_path: imagePath,
+      buy_locations: stores,
+      is_active: true,
+      sort_order: existing ? 0 : catalog.products.length,
+      updated_at: new Date().toISOString()
+    };
+    const save = await supabase.from("products").upsert(payload).select().single();
+    if (save.error) throw save.error;
+
+    if (oldImagePath && imagePath && oldImagePath !== imagePath) {
+      await supabase.storage.from(PRODUCT_BUCKET).remove([oldImagePath]);
     }
-    function exportCatalog() {
+    editingId = null;
+    await loadSharedCatalog();
+    renderAdminDashboard();
+    showToast("Product saved to the shared RAMOAS store.");
+  } catch (err) {
+    console.error(err);
+    error.textContent = err.message || "Could not save this product. Please try again.";
+  } finally {
+    submit.disabled = false; submit.textContent = "Save product";
+  }
+}
+
+async function deleteProduct(id) {
+  const product = catalog.products.find(item => item.id === id);
+  if (!product || !confirm("Delete “" + product.name + "” from the shared catalogue?")) return;
+  try {
+    const result = await supabase.from("products").delete().eq("id", id);
+    if (result.error) throw result.error;
+    if (product.imagePath) await supabase.storage.from(PRODUCT_BUCKET).remove([product.imagePath]);
+    await loadSharedCatalog();
+    renderAdminDashboard();
+    showToast("Product deleted from the shared store.");
+  } catch (err) {
+    showToast(err.message || "Could not delete this product.");
+  }
+}
+
+function exportCatalog() {
       const blob = new Blob([JSON.stringify(catalog, null, 2)], { type:'application/json' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a'); link.href = url; link.download = 'ramoas-catalog-backup.json'; link.click();
       URL.revokeObjectURL(url); showToast('Catalogue backup exported.');
     }
     function importCatalog(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(reader.result);
-          if (!parsed || !Array.isArray(parsed.products)) throw new Error('This file is not a RAMOAS catalogue backup.');
-          if (!confirm(`Import ${parsed.products.length} product(s)? This replaces the current catalogue in this browser.`)) return;
-          catalog = { version:1, products:parsed.products.map(normalizeProduct) };
-          if (saveCatalog()) { renderAdminDashboard(); showToast('Catalogue backup imported.'); }
-        } catch (error) { showToast(error.message || 'Could not import this backup.'); }
-        finally { event.target.value = ''; }
-      };
-      reader.readAsText(file);
-    }
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!parsed || !Array.isArray(parsed.products)) throw new Error("This file is not a RAMOAS catalogue backup.");
+      if (!confirm("Import " + parsed.products.length + " product(s) into the shared catalogue?")) return;
+      await saveImportedCatalog(parsed.products);
+      renderAdminDashboard();
+      showToast("Shared catalogue backup imported.");
+    } catch (error) { showToast(error.message || "Could not import this backup."); }
+    finally { event.target.value = ""; }
+  };
+  reader.readAsText(file);
+}
 
-    document.getElementById('menuToggle').addEventListener('click', () => {
+document.getElementById('menuToggle').addEventListener('click', () => {
       const nav = document.getElementById('navLinks');
       const open = nav.classList.toggle('open');
       document.getElementById('menuToggle').setAttribute('aria-expanded', String(open));
