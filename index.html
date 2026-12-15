@@ -300,70 +300,72 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     'use strict';
-    const STORAGE_KEY = 'ramoas_catalog_v1';
-    const ADMIN_SALT = 'vZAb0jAhykuMa6brxdhVdA==';
-    const ADMIN_HASH = 'VuA5JvDOHomgV2N8IQyEcENP/KvJ+UvvnkcD5Q2oU7o=';
-    const PBKDF2_ITERATIONS = 180000;
-    const DEFAULT_CATALOG = {
-      version: 1,
-      products: [{
-        id: 'ramoas-card-game',
-        name: 'RAMOAS Card Game',
-        price: 150,
-        icon: '👑',
-        description: 'The ultimate card game. Bring your friends together for a colourful, lively game night.',
-        image: 'assets/ramoas-box.webp',
-        stores: []
-      }]
+    
+const SUPABASE_URL = "https://ddjtbxfvycspusnpgkft.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Z_q7rxUmsCu1Gl--TaE7bA_EKlmBmJi";
+const PRODUCT_BUCKET = "product-images";
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+let catalog = { version: 1, products: [] };
+let adminUnlocked = false;
+let editingId = null;
+let toastTimer = null;
+
+function normalizeProduct(product) {
+  return {
+    id: String(product.id || crypto.randomUUID()),
+    name: String(product.name || "Untitled product"),
+    price: Number.isFinite(Number(product.price)) ? Number(product.price) : 0,
+    icon: String(product.icon || "🎁"),
+    description: String(product.description || ""),
+    image: String(product.image || "assets/ramoas-box.webp"),
+    imagePath: String(product.imagePath || ""),
+    stores: Array.isArray(product.stores) ? product.stores.map(store => ({
+      name: String(store.name || ""), city: String(store.city || ""), address: String(store.address || ""),
+      url: String(store.url || ""), note: String(store.note || "")
+    })) : []
+  };
+}
+
+function productFromRow(row) {
+  const image = row.image_path
+    ? supabase.storage.from(PRODUCT_BUCKET).getPublicUrl(row.image_path).data.publicUrl
+    : "assets/ramoas-box.webp";
+  return normalizeProduct({
+    id: row.id, name: row.name_en, price: row.price_egp, icon: row.icon,
+    description: row.description_en, image: image, imagePath: row.image_path,
+    stores: row.buy_locations
+  });
+}
+
+async function loadSharedCatalog() {
+  const result = await supabase.from("products").select("*").eq("is_active", true)
+    .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
+  if (result.error) throw result.error;
+  catalog = { version: 1, products: (result.data || []).map(productFromRow) };
+  renderProducts();
+  return catalog;
+}
+
+async function saveImportedCatalog(products) {
+  const rows = products.map((raw, index) => {
+    const product = normalizeProduct(raw);
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(product.id);
+    return {
+      id: isUuid ? product.id : crypto.randomUUID(),
+      name_en: product.name, name_ar: "", description_en: product.description, description_ar: "",
+      price_egp: product.price, icon: product.icon, image_path: product.imagePath || null,
+      buy_locations: product.stores, is_active: true, sort_order: index, updated_at: new Date().toISOString()
     };
+  });
+  const result = await supabase.from("products").upsert(rows);
+  if (result.error) throw result.error;
+  await loadSharedCatalog();
+}
 
-    let catalog = loadCatalog();
-    let adminUnlocked = false;
-    let editingId = null;
-    let toastTimer = null;
-
-    function clone(value) { return JSON.parse(JSON.stringify(value)); }
-    function loadCatalog() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (!saved) return clone(DEFAULT_CATALOG);
-        const parsed = JSON.parse(saved);
-        if (!parsed || !Array.isArray(parsed.products)) return clone(DEFAULT_CATALOG);
-        return { version: 1, products: parsed.products.map(normalizeProduct) };
-      } catch (error) {
-        console.warn('Could not read saved RAMOAS catalogue:', error);
-        return clone(DEFAULT_CATALOG);
-      }
-    }
-    function normalizeProduct(product) {
-      return {
-        id: String(product.id || makeId()),
-        name: String(product.name || 'Untitled product'),
-        price: Number.isFinite(Number(product.price)) ? Number(product.price) : 0,
-        icon: String(product.icon || '🎁'),
-        description: String(product.description || ''),
-        image: String(product.image || 'assets/ramoas-box.webp'),
-        stores: Array.isArray(product.stores) ? product.stores.map(store => ({
-          name: String(store.name || ''), city: String(store.city || ''), address: String(store.address || ''),
-          url: String(store.url || ''), note: String(store.note || '')
-        })) : []
-      };
-    }
-    function saveCatalog() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(catalog));
-        renderProducts();
-        return true;
-      } catch (error) {
-        console.error(error);
-        showToast('Could not save. The image may be too large; try a smaller image.');
-        return false;
-      }
-    }
-    function makeId() { return 'item-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-    function escapeHTML(value) {
+function escapeHTML(value) {
       return String(value).replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
     }
     function money(value) {
@@ -426,14 +428,6 @@
     document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.addEventListener('click', event => { if (event.target === backdrop) closeModal(backdrop.id); }));
     document.addEventListener('keydown', event => { if (event.key === 'Escape') document.querySelectorAll('.modal-backdrop.open').forEach(modal => closeModal(modal.id)); });
 
-    async function verifyAdminPassword(password) {
-      if (!window.crypto || !crypto.subtle) throw new Error('Secure password checking needs a modern browser and an HTTPS website (or localhost).');
-      const encoder = new TextEncoder();
-      const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
-      const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: Uint8Array.from(atob(ADMIN_SALT), c => c.charCodeAt(0)), iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' }, key, 256);
-      const actual = btoa(String.fromCharCode(...new Uint8Array(bits)));
-      return actual === ADMIN_HASH;
-    }
     function openAdmin() {
       openModal('adminModal');
       if (adminUnlocked) renderAdminDashboard(); else renderAdminLogin();
