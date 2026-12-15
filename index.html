@@ -699,7 +699,11 @@ document.getElementById('menuToggle').addEventListener('click', () => {
       document.getElementById('menuToggle').setAttribute('aria-expanded','false');
     }));
 
-    renderProducts();
+    loadSharedCatalog().catch(error => {
+      console.error("RAMOAS shared catalogue could not load:", error);
+      document.getElementById("productsGrid").innerHTML =
+        '<div class="empty-hint">The product catalogue could not load right now. Please refresh the page in a moment.</div>';
+    });
   </script>
 </body>
 </html>
