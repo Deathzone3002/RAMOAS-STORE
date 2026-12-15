@@ -715,91 +715,104 @@ function renderAdminDashboard() {
 }
 
 function showProductForm(id) {
-      editingId = id;
-      const product = id ? catalog.products.find(item => item.id === id) : { name:'', price:'', icon:'✨', description:'', image:'assets/ramoas-box.webp', stores:[] };
-      if (!product) return;
-      const mount = document.getElementById('productFormMount');
-      mount.innerHTML = `<form class="admin-form" id="productForm"><h3>${id ? 'Edit product' : 'Add a new product'}</h3>
-        <div class="form-grid">
-          <div class="field"><label for="productName">Product name *</label><input id="productName" maxlength="70" value="${escapeHTML(product.name)}" placeholder="e.g. RAMOAS Card Game" required></div>
-          <div class="field"><label for="productPrice">Price (EGP) *</label><input id="productPrice" type="number" min="0" step="0.01" value="${escapeHTML(product.price)}" placeholder="150" required></div>
-          <div class="field"><label for="productIcon">Product icon / emoji</label><input id="productIcon" maxlength="8" value="${escapeHTML(product.icon)}" placeholder="👑"></div>
-          <div class="field span-2"><label for="productImageFile">Product photo</label><input class="file-input" id="productImageFile" type="file" accept="image/*"><span class="field-hint">Choose a photo directly from your phone gallery or computer. It will be uploaded to shared cloud storage.</span><img id="productImagePreview" src="${escapeHTML(product.image)}" alt="Current product photo" style="display:block;max-width:180px;max-height:120px;object-fit:cover;border-radius:10px;margin-top:6px"></div>
-          <div class="field span-2"><label for="productDescription">Short description</label><textarea id="productDescription" maxlength="260" placeholder="Tell customers about this item…">${escapeHTML(product.description)}</textarea></div>
-        </div>
-        <div class="store-editor"><div class="store-editor-head"><h4>📍 Buying places</h4><button type="button" class="small-btn" id="addStore">+ Add place</button></div><div id="storeBlocks"></div><span class="field-hint">Add the shop name and address. A map link is created automatically from the address. You can also add an online order link.</span></div>
-        <div class="form-error" id="productFormError" role="alert"></div><div class="form-actions"><button type="button" class="secondary-btn" id="cancelProductForm">Cancel</button><button type="submit" class="full-btn" style="width:auto;min-width:145px">Save product</button></div>
-      </form>`;
-      const storeBlocks = document.getElementById('storeBlocks');
-      const stores = Array.isArray(product.stores) ? product.stores : [];
-      if (stores.length) stores.forEach(store => addStoreBlock(store));
-      document.getElementById('addStore').addEventListener('click', () => addStoreBlock({}));
-      document.getElementById('cancelProductForm').addEventListener('click', () => { editingId = null; renderAdminDashboard(); });
-      document.getElementById('productImageFile').addEventListener('change', handleImageUpload);
-      document.getElementById('productForm').addEventListener('submit', saveProductForm);
-      mount.scrollIntoView({ behavior:'smooth', block:'nearest' });
+  editingId = id;
+  const product = id
+    ? catalog.products.find(item => item.id === id)
+    : { name:"", nameAr:"", price:"", icon:"✨", description:"", descriptionAr:"", image:"assets/ramoas-box.webp", imagePath:"", stores:[] };
+  if (!product) return;
+  const mount = document.getElementById("productFormMount");
+  mount.innerHTML =
+    '<form class="admin-form" id="productForm"><h3>' + (id ? tr("editFormTitle") : tr("addFormTitle")) + '</h3>' +
+    '<div class="form-grid">' +
+    '<div class="field"><label for="productName">' + tr("productName") + '</label><input id="productName" maxlength="70" value="' + escapeHTML(product.name) + '" placeholder="RAMOAS Card Game" required></div>' +
+    '<div class="field"><label for="productNameAr">' + tr("productNameAr") + '</label><input id="productNameAr" maxlength="70" value="' + escapeHTML(product.nameAr || "") + '" placeholder="لعبة بطاقات RAMOAS"></div>' +
+    '<div class="field"><label for="productPrice">' + tr("price") + '</label><input id="productPrice" type="number" min="0" step="0.01" value="' + escapeHTML(product.price) + '" placeholder="150" required></div>' +
+    '<div class="field"><label for="productIcon">' + tr("icon") + '</label><input id="productIcon" maxlength="8" value="' + escapeHTML(product.icon) + '" placeholder="👑"></div>' +
+    '<div class="field span-2"><label for="productDescription">' + tr("description") + '</label><textarea id="productDescription" maxlength="260" placeholder="Describe this product…">' + escapeHTML(product.description) + '</textarea></div>' +
+    '<div class="field span-2"><label for="productDescriptionAr">' + tr("descriptionAr") + '</label><textarea id="productDescriptionAr" maxlength="260" placeholder="اكتب وصف المنتج بالعربية…">' + escapeHTML(product.descriptionAr || "") + '</textarea></div>' +
+    '<div class="field span-2"><label for="productImageFile">' + tr("photo") + '</label><input class="file-input" id="productImageFile" type="file" accept="image/*"><span class="field-hint">' + tr("photoHint") + '</span>' +
+    '<img id="productImagePreview" src="' + escapeHTML(product.image) + '" alt="Product photo preview" style="display:block;max-width:180px;max-height:120px;object-fit:cover;border-radius:10px;margin-top:8px"></div>' +
+    '</div><div class="store-editor"><div class="store-editor-head"><h4>' + tr("buyingPlaces") + '</h4><button type="button" class="small-btn" id="addStore">' + tr("addPlace") + '</button></div>' +
+    '<div id="storeBlocks"></div><span class="field-hint">' + (currentLang === "ar" ? "أضف اسم المتجر والعنوان. سيتم إنشاء رابط خرائط تلقائيًا من الموقع." : "Add the shop name and address. A map link is created automatically from the location.") + '</span></div>' +
+    '<div class="form-error" id="productFormError" role="alert"></div><div class="form-actions">' +
+    '<button type="button" class="secondary-btn" id="cancelProductForm">' + tr("cancel") + '</button>' +
+    '<button type="submit" class="full-btn" style="width:auto;min-width:145px">' + tr("saveProduct") + '</button></div></form>';
 
-      function addStoreBlock(store) {
-        const block = document.createElement('div');
-        block.className = 'store-block';
-        block.innerHTML = `<div class="store-block-head"><strong>Buying place ${storeBlocks.children.length + 1}</strong><button type="button" class="small-btn danger remove-store">Remove</button></div>
-          <div class="form-grid">
-            <div class="field"><label>Shop / seller name</label><input class="store-name" maxlength="80" value="${escapeHTML(store.name || '')}" placeholder="e.g. RAMOAS Official Store"></div>
-            <div class="field"><label>City / area</label><input class="store-city" maxlength="80" value="${escapeHTML(store.city || '')}" placeholder="e.g. Cairo, Egypt"></div>
-            <div class="field span-2"><label>Full address / location</label><input class="store-address" maxlength="180" value="${escapeHTML(store.address || '')}" placeholder="Street, district, building…"></div>
-            <div class="field span-2"><label>Online shop / order link (optional)</label><input class="store-url" type="url" maxlength="300" value="${escapeHTML(store.url || '')}" placeholder="https://…"></div>
-            <div class="field span-2"><label>Extra buying information (optional)</label><input class="store-note" maxlength="150" value="${escapeHTML(store.note || '')}" placeholder="Opening hours, phone, delivery details…"></div>
-          </div>`;
-        block.querySelector('.remove-store').addEventListener('click', () => { block.remove(); renumberStores(); });
-        storeBlocks.appendChild(block);
-      }
-      function renumberStores() { [...storeBlocks.children].forEach((block, index) => block.querySelector('.store-block-head strong').textContent = `Buying place ${index + 1}`); }
-    }
+  const storeBlocks = document.getElementById("storeBlocks");
+  const stores = Array.isArray(product.stores) ? product.stores : [];
+  if (stores.length) stores.forEach(store => addStoreBlock(store));
+  document.getElementById("addStore").addEventListener("click", () => addStoreBlock({}));
+  document.getElementById("cancelProductForm").addEventListener("click", () => { editingId = null; renderAdminDashboard(); });
+  document.getElementById("productImageFile").addEventListener("change", handleImageUpload);
+  document.getElementById("productForm").addEventListener("submit", saveProductForm);
+  mount.scrollIntoView({ behavior:"smooth", block:"nearest" });
 
-    async function handleImageUpload(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      if (!file.type.startsWith('image/')) { showToast('Please choose an image file.'); return; }
-      try {
-        const dataUrl = await compressImage(file);
-        document.getElementById('productForm').dataset.uploadedImage = dataUrl;
-        const preview = document.getElementById('productImagePreview');
-        if (preview) preview.src = dataUrl;
-        showToast('Image ready. Save the product to upload it for everyone.');
-      } catch (error) { showToast('Could not process that image. Try another file.'); }
-    }
-    function compressImage(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = reject;
-        reader.onload = () => {
-          const img = new Image();
-          img.onerror = reject;
-          img.onload = () => {
-            const max = 1000, scale = Math.min(1, max / Math.max(img.width, img.height));
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.max(1, Math.round(img.width * scale));
-            canvas.height = Math.max(1, Math.round(img.height * scale));
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/webp', .78));
-          };
-          img.src = reader.result;
-        };
-        reader.readAsDataURL(file);
-      });
-    }
+  function addStoreBlock(store) {
+    const block = document.createElement("div");
+    block.className = "store-block";
+    block.innerHTML =
+      '<div class="store-block-head"><strong>' + tr("placeNumber") + " " + (storeBlocks.children.length + 1) +
+      '</strong><button type="button" class="small-btn danger remove-store">' + tr("remove") + '</button></div>' +
+      '<div class="form-grid">' +
+      '<div class="field"><label>' + tr("shopName") + '</label><input class="store-name" maxlength="80" value="' + escapeHTML(store.name || "") + '" placeholder="RAMOAS Official Store"></div>' +
+      '<div class="field"><label>' + tr("city") + '</label><input class="store-city" maxlength="80" value="' + escapeHTML(store.city || "") + '" placeholder="Cairo, Egypt"></div>' +
+      '<div class="field span-2"><label>' + tr("address") + '</label><input class="store-address" maxlength="180" value="' + escapeHTML(store.address || "") + '" placeholder="Street, district, building…"></div>' +
+      '<div class="field span-2"><label>' + tr("orderLink") + '</label><input class="store-url" type="url" maxlength="300" value="' + escapeHTML(store.url || "") + '" placeholder="https://…"></div>' +
+      '<div class="field span-2"><label>' + tr("extraInfo") + '</label><input class="store-note" maxlength="150" value="' + escapeHTML(store.note || "") + '" placeholder="Opening hours, phone, delivery…"></div></div>';
+    block.querySelector(".remove-store").addEventListener("click", () => { block.remove(); renumberStores(); });
+    storeBlocks.appendChild(block);
+  }
+  function renumberStores() {
+    [...storeBlocks.children].forEach((block,index) => block.querySelector(".store-block-head strong").textContent = tr("placeNumber") + " " + (index + 1));
+  }
+}
 
-    async function saveProductForm(event) {
+async function handleImageUpload(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) { showToast(tr("badImage")); return; }
+  try {
+    const dataUrl = await compressImage(file);
+    const form = document.getElementById("productForm");
+    form.dataset.uploadedImage = dataUrl;
+    const preview = document.getElementById("productImagePreview");
+    if (preview) preview.src = dataUrl;
+    showToast(tr("imageReady"));
+  } catch (error) { showToast(tr("imageProcess")); }
+}
+function compressImage(file) {
+  return new Promise((resolve,reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const max = 1000, scale = Math.min(1,max/Math.max(img.width,img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1,Math.round(img.width*scale));
+        canvas.height = Math.max(1,Math.round(img.height*scale));
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        resolve(canvas.toDataURL("image/webp",.78));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function saveProductForm(event) {
   event.preventDefault();
   const error = document.getElementById("productFormError");
   const form = document.getElementById("productForm");
   const submit = form.querySelector('button[type="submit"]');
   const name = document.getElementById("productName").value.trim();
+  const nameAr = document.getElementById("productNameAr").value.trim();
   const priceRaw = document.getElementById("productPrice").value;
   const price = Number(priceRaw);
-  if (!name) { error.textContent = "Please enter a product name."; return; }
-  if (priceRaw === "" || !Number.isFinite(price) || price < 0) { error.textContent = "Enter a valid price of 0 EGP or more."; return; }
+  if (!name) { error.textContent = tr("nameRequired"); return; }
+  if (priceRaw === "" || !Number.isFinite(price) || price < 0) { error.textContent = tr("priceInvalid"); return; }
 
   const stores = [...document.querySelectorAll("#storeBlocks .store-block")].map(block => ({
     name: block.querySelector(".store-name").value.trim(),
@@ -809,32 +822,30 @@ function showProductForm(id) {
     note: block.querySelector(".store-note").value.trim()
   })).filter(store => store.name || store.city || store.address || store.url || store.note);
   for (const store of stores) {
-    if (store.url && !safeUrl(store.url)) { error.textContent = "A shop link is invalid. Use a full http:// or https:// URL."; return; }
+    if (store.url && !safeUrl(store.url)) { error.textContent = tr("urlInvalid"); return; }
   }
 
   const existing = editingId ? catalog.products.find(product => product.id === editingId) : null;
   const productId = editingId || crypto.randomUUID();
   const oldImagePath = existing?.imagePath || null;
   let imagePath = oldImagePath;
-  submit.disabled = true; submit.textContent = "Uploading and saving…"; error.textContent = "";
-
+  submit.disabled = true; submit.textContent = tr("uploading"); error.textContent = "";
   try {
     if (form.dataset.uploadedImage) {
       const imageBlob = await (await fetch(form.dataset.uploadedImage)).blob();
       const newPath = productId + "/" + crypto.randomUUID() + ".webp";
-      const upload = await supabase.storage.from(PRODUCT_BUCKET).upload(newPath, imageBlob, {
-        contentType: "image/webp", cacheControl: "3600", upsert: false
+      const upload = await supabase.storage.from(PRODUCT_BUCKET).upload(newPath,imageBlob,{
+        contentType:"image/webp",cacheControl:"3600",upsert:false
       });
       if (upload.error) throw upload.error;
       imagePath = newPath;
     }
-
     const payload = {
       id: productId,
       name_en: name,
-      name_ar: "",
+      name_ar: nameAr,
       description_en: document.getElementById("productDescription").value.trim(),
-      description_ar: "",
+      description_ar: document.getElementById("productDescriptionAr").value.trim(),
       price_egp: price,
       icon: document.getElementById("productIcon").value.trim() || "🎁",
       image_path: imagePath,
@@ -845,23 +856,22 @@ function showProductForm(id) {
     };
     const save = await supabase.from("products").upsert(payload).select().single();
     if (save.error) throw save.error;
-
     if (oldImagePath && imagePath && oldImagePath !== imagePath) {
       await supabase.storage.from(PRODUCT_BUCKET).remove([oldImagePath]);
     }
     editingId = null;
     await loadSharedCatalog();
     renderAdminDashboard();
-    showToast("Product saved to the shared RAMOAS store.");
+    showToast(tr("productSaved"));
   } catch (err) {
     console.error(err);
-    error.textContent = err.message || "Could not save this product. Please try again.";
+    error.textContent = err.message || tr("loginFailed");
   } finally {
-    submit.disabled = false; submit.textContent = "Save product";
+    submit.disabled = false; submit.textContent = tr("saveProduct");
   }
 }
 
-async function deleteProduct(id) {
+function deleteProduct(id) {
   const product = catalog.products.find(item => item.id === id);
   if (!product || !confirm("Delete “" + product.name + "” from the shared catalogue?")) return;
   try {
