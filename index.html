@@ -333,6 +333,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 let catalog = { version: 1, products: [] };
 let adminUnlocked = false;
 let editingId = null;
+let activeDetailId = null;
 let toastTimer = null;
 
 const STRINGS = {
@@ -470,9 +471,17 @@ function applyLanguage() {
   renderProducts();
 }
 document.getElementById("languageToggle").addEventListener("click", () => {
+  const adminOpen = document.getElementById("adminModal").classList.contains("open");
+  const loginOpen = Boolean(document.getElementById("loginForm"));
+  const productFormOpen = Boolean(document.getElementById("productForm"));
+  const dashboardOpen = adminUnlocked && !loginOpen;
+  const detailOpen = document.getElementById("detailModal").classList.contains("open");
   currentLang = currentLang === "en" ? "ar" : "en";
   localStorage.setItem("ramoas_language", currentLang);
   applyLanguage();
+  if (detailOpen && activeDetailId) openProductDetails(activeDetailId);
+  if (adminOpen && loginOpen) renderAdminLogin();
+  else if (adminOpen && dashboardOpen && !productFormOpen) renderAdminDashboard();
 });
 
 function normalizeProduct(product) {
@@ -575,6 +584,7 @@ function safeUrl(value) {
 }
 
 function openProductDetails(id) {
+  activeDetailId = id;
   const product = catalog.products.find(item => item.id === id);
   if (!product) return;
   const productName = currentLang === "ar" && product.nameAr ? product.nameAr : product.name;
