@@ -24,6 +24,27 @@
       --shadow: 0 24px 65px rgba(42, 20, 54, .12);
     }
     * { box-sizing: border-box; }
+    .language-btn { min-width: 78px; }
+    html[dir="rtl"] body { direction: rtl; text-align: right; font-family: 'Tajawal', 'DM Sans', sans-serif; }
+    html[dir="rtl"] .nav-wrap, html[dir="rtl"] .footer-inner { direction: rtl; }
+    html[dir="rtl"] .nav-links { direction: rtl; }
+    html[dir="rtl"] .hero-inner { direction: rtl; }
+    html[dir="rtl"] .hero:after { right: auto; left: -170px; }
+    html[dir="rtl"] .price-float { right: auto; left: -18px; transform: rotate(3deg); }
+    html[dir="rtl"] .hero-stamp { left: auto; right: -27px; transform: rotate(12deg); }
+    html[dir="rtl"] .section-heading, html[dir="rtl"] .product-topline,
+    html[dir="rtl"] .product-bottom, html[dir="rtl"] .admin-toolbar,
+    html[dir="rtl"] .store-editor-head, html[dir="rtl"] .store-block-head,
+    html[dir="rtl"] .form-actions, html[dir="rtl"] .modal-head { direction: rtl; }
+    html[dir="rtl"] .product-icon { left: auto; right: 22px; }
+    html[dir="rtl"] .detail-product { direction: rtl; }
+    html[dir="rtl"] .field { text-align: right; }
+    html[dir="rtl"] .login-box { text-align: center; }
+    @media (max-width:650px) {
+      .language-btn { padding: 8px 9px !important; min-width: 62px; }
+      html[dir="rtl"] .price-float { left: -8px; right: auto; }
+      html[dir="rtl"] .hero-stamp { right: -17px; left: auto; }
+    }
     html { scroll-behavior: smooth; }
     body { margin: 0; color: var(--ink); background: var(--cream); font-family: 'DM Sans', sans-serif; }
     button, input, textarea { font: inherit; }
@@ -227,7 +248,8 @@
         <a href="#features">The experience</a>
         <a href="#about">About</a>
       </nav>
-      <button class="admin-btn" id="openAdmin">⚙ Admin panel</button>
+      <button class="admin-btn language-btn" id="languageToggle" type="button" aria-label="Switch language">العربية</button>
+      <button class="admin-btn" id="openAdmin" type="button">⚙ Admin panel</button>
     </div>
   </header>
 
@@ -300,18 +322,158 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     'use strict';
     
 const SUPABASE_URL = "https://ddjtbxfvycspusnpgkft.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Z_q7rxUmsCu1Gl--TaE7bA_EKlmBmJi";
 const PRODUCT_BUCKET = "product-images";
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 let catalog = { version: 1, products: [] };
 let adminUnlocked = false;
 let editingId = null;
 let toastTimer = null;
+
+const STRINGS = {
+  en: {
+    navHome:"Home", navShop:"Shop", navFeatures:"The experience", navAbout:"About",
+    adminPanel:"⚙ Admin panel", languageButton:"العربية",
+    eyebrow:"Bring everyone to the table", heroTitle:'Make game night <span class="gold">legendary.</span>',
+    heroCopy:"Meet RAMOAS — a bold, colourful card game made for big laughs, friendly competition and unforgettable moments. Pick your crew, deal the cards and let the fun begin.",
+    explore:"Explore the game ↗", discover:"Discover RAMOAS", oneDeck:'<strong>One deck.</strong> Endless game-night energy.',
+    playTogether:"Play<br>together<br>★", startingAt:"Starting at", cardGame:"RAMOAS card game",
+    collection:"The RAMOAS collection", shopTitle:"Find your next favourite.",
+    shopIntro:"See the current price and the places selling each item. Buying locations and product details are managed by the store admin.",
+    featuresKicker:"More than just cards", featuresTitle:"Made for moments<br>worth remembering.",
+    peopleTitle:"Bring your people", peopleDesc:"Gather friends and family around one table and turn an ordinary evening into a proper game night.",
+    fastTitle:"Fast, lively fun", fastDesc:"Bright cards and a playful atmosphere keep the energy moving from the first round to the last.",
+    ownTitle:"Make it your game", ownDesc:"Set up your group, learn the rules and create your own RAMOAS memories together.",
+    aboutKicker:"Welcome to RAMOAS", aboutTitle:"Good people.<br>Great cards. Big energy.",
+    aboutDesc:"RAMOAS is all about making time together more exciting. This official-style product page keeps the catalogue, prices and buying information in one simple place. Check back for new products and updated store locations.",
+    footerTagline:"The ultimate card game · Made for game night", shop:"Shop", about:"About", adminAccess:"Admin access",
+    noProducts:"There are no products in the catalogue yet. New items added by the admin will appear here.",
+    buyingComing:"Buying location coming soon", buyingPlaces:"buying place(s) listed", whereToBuy:"Where to buy ↗", viewDetails:"View details →",
+    productDetails:"Product details", collectionLabel:"RAMOAS COLLECTION", whereToBuyTitle:"Where to buy",
+    noBuyingPlace:"No buying place has been added yet. Check back soon — the store admin can add shop names, addresses and order links from the Admin panel.",
+    buyingPlace:"Buying place", contactSeller:"Contact the seller for the exact location.", directions:"Get directions ↗", visitOrder:"Visit / order ↗",
+    adminTitle:"Admin access", loginHeading:"Welcome back, admin.", loginLead:"Sign in using your RAMOAS administrator username.",
+    username:"Username", password:"Password", passwordPlaceholder:"Enter admin password", unlock:"Unlock admin panel →",
+    loginWarning:"Your admin account is protected by Supabase authentication. No email address is needed on this screen.",
+    dashboardTitle:"Catalogue manager", dashboardIntro:"Manage your products and the places customers can buy them.",
+    export:"↓ Export backup", import:"↑ Import backup", lock:"Lock", addProduct:"+ Add a new product",
+    cloudWarning:"Cloud sync: Products and uploaded photos are saved to the shared RAMOAS database. Changes are visible to all visitors.",
+    emptyAdmin:"Your catalogue is empty. Add your first product.", edit:"Edit", delete:"Delete",
+    addFormTitle:"Add a new product", editFormTitle:"Edit product", productName:"Product name (English) *",
+    productNameAr:"Product name (Arabic)", price:"Price (EGP) *", icon:"Product icon / emoji",
+    description:"Short description (English)", descriptionAr:"Short description (Arabic)",
+    photo:"Product photo", photoHint:"Choose a photo directly from your phone gallery or computer. It will be uploaded to shared cloud storage.",
+    buyingPlaces:"📍 Buying places", addPlace:"+ Add place", shopName:"Shop / seller name", city:"City / area",
+    address:"Full address / location", orderLink:"Online shop / order link (optional)",
+    extraInfo:"Extra buying information (optional)", cancel:"Cancel", saveProduct:"Save product",
+    uploading:"Uploading and saving…", imageReady:"Image ready. Save the product to upload it for everyone.",
+    badImage:"Please choose an image file.", imageProcess:"Could not process that image. Try another file.",
+    nameRequired:"Please enter a product name.", priceInvalid:"Enter a valid price of 0 EGP or more.",
+    urlInvalid:"A shop link is invalid. Use a full http:// or https:// URL.",
+    productSaved:"Product saved to the shared RAMOAS store.", productDeleted:"Product deleted from the shared store.",
+    deleteConfirm:"Delete this product from the shared catalogue?", exportDone:"Catalogue backup exported.",
+    importConfirm:"Import this catalogue backup into the shared store?", importDone:"Shared catalogue backup imported.",
+    importInvalid:"This file is not a RAMOAS catalogue backup.", loginFailed:"Sign-in could not be completed. Please try again.",
+    invalidLogin:"Invalid username or password.", signInReady:"Sign-in is not configured yet. Please try again later.",
+    placeNumber:"Buying place", remove:"Remove", mapContact:"Contact the seller for the exact location."
+  },
+  ar: {
+    navHome:"الرئيسية", navShop:"المتجر", navFeatures:"التجربة", navAbout:"من نحن",
+    adminPanel:"⚙ لوحة الإدارة", languageButton:"English",
+    eyebrow:"اجمع الجميع حول الطاولة", heroTitle:'اجعل ليلة اللعب <span class="gold">أسطورية.</span>',
+    heroCopy:"اكتشف RAMOAS — لعبة بطاقات ملوّنة ومليئة بالحماس والضحك والمنافسة الودية واللحظات التي لا تُنسى. اختر فريقك، وزّع البطاقات، ودع المرح يبدأ.",
+    explore:"اكتشف اللعبة ↗", discover:"تعرّف على RAMOAS", oneDeck:'<strong>مجموعة واحدة.</strong> ومتعة لا تنتهي.',
+    playTogether:"العبوا<br>معًا<br>★", startingAt:"يبدأ السعر من", cardGame:"لعبة بطاقات RAMOAS",
+    collection:"مجموعة RAMOAS", shopTitle:"اختر منتجك المفضل.",
+    shopIntro:"تعرّف على السعر الحالي والأماكن التي تبيع كل منتج. يدير المسؤول أسعار المنتجات وأماكن الشراء.",
+    featuresKicker:"أكثر من مجرد بطاقات", featuresTitle:"لحظات تستحق<br>أن تبقى في الذاكرة.",
+    peopleTitle:"اجمع أصدقاءك", peopleDesc:"اجمع الأصدقاء والعائلة حول طاولة واحدة وحوّل أمسية عادية إلى ليلة ألعاب مميزة.",
+    fastTitle:"متعة سريعة وحماسية", fastDesc:"بطاقات زاهية وأجواء مرحة تحافظ على الحماس من الجولة الأولى حتى الأخيرة.",
+    ownTitle:"اجعلها لعبتك", ownDesc:"كوّن فريقك، وتعلّم القواعد، واصنع ذكريات RAMOAS الخاصة بكم.",
+    aboutKicker:"أهلًا بك في RAMOAS", aboutTitle:"أصدقاء رائعون.<br>بطاقات مميزة. وحماس كبير.",
+    aboutDesc:"تهدف RAMOAS إلى جعل الوقت الذي نقضيه معًا أكثر متعة. تجمع هذه الصفحة المنتجات والأسعار ومعلومات الشراء في مكان واحد. عُد قريبًا لمشاهدة المنتجات الجديدة ومواقع البيع المحدّثة.",
+    footerTagline:"لعبة البطاقات الممتعة · لأجمل ليالي اللعب", shop:"المتجر", about:"من نحن", adminAccess:"دخول الإدارة",
+    noProducts:"لا توجد منتجات في القائمة حاليًا. ستظهر هنا المنتجات التي يضيفها المسؤول.",
+    buyingComing:"سيتم إضافة مكان الشراء قريبًا", buyingPlaces:"مكان/أماكن شراء متاحة", whereToBuy:"أماكن الشراء ↗", viewDetails:"عرض التفاصيل ←",
+    productDetails:"تفاصيل المنتج", collectionLabel:"مجموعة RAMOAS", whereToBuyTitle:"أين تشتري؟",
+    noBuyingPlace:"لم تتم إضافة مكان شراء بعد. يمكن لمسؤول المتجر إضافة أسماء المتاجر والعناوين وروابط الطلب من لوحة الإدارة.",
+    buyingPlace:"مكان الشراء", contactSeller:"تواصل مع البائع لمعرفة الموقع بالتحديد.", directions:"الاتجاهات ↗", visitOrder:"زيارة / طلب ↗",
+    adminTitle:"دخول الإدارة", loginHeading:"مرحبًا بعودتك!", loginLead:"سجّل الدخول باستخدام اسم مستخدم RAMOAS.",
+    username:"اسم المستخدم", password:"كلمة المرور", passwordPlaceholder:"أدخل كلمة مرور الإدارة", unlock:"فتح لوحة الإدارة ←",
+    loginWarning:"حساب الإدارة محمي بواسطة Supabase. لا تحتاج إلى إدخال بريد إلكتروني هنا.",
+    dashboardTitle:"إدارة المنتجات", dashboardIntro:"أدر المنتجات والأسعار والأماكن التي يمكن للعملاء الشراء منها.",
+    export:"↓ تصدير نسخة احتياطية", import:"↑ استيراد نسخة احتياطية", lock:"قفل", addProduct:"+ إضافة منتج جديد",
+    cloudWarning:"حفظ سحابي: يتم حفظ المنتجات والصور في قاعدة بيانات RAMOAS المشتركة، وتظهر التغييرات لجميع الزوار.",
+    emptyAdmin:"قائمة المنتجات فارغة. أضف أول منتج.", edit:"تعديل", delete:"حذف",
+    addFormTitle:"إضافة منتج جديد", editFormTitle:"تعديل المنتج", productName:"اسم المنتج (بالإنجليزية) *",
+    productNameAr:"اسم المنتج (بالعربية)", price:"السعر (جنيه مصري) *", icon:"أيقونة / رمز المنتج",
+    description:"وصف مختصر (بالإنجليزية)", descriptionAr:"وصف مختصر (بالعربية)",
+    photo:"صورة المنتج", photoHint:"اختر صورة مباشرة من معرض هاتفك أو جهاز الكمبيوتر. سيتم رفعها إلى التخزين السحابي المشترك.",
+    buyingPlaces:"📍 أماكن الشراء", addPlace:"+ إضافة مكان", shopName:"اسم المتجر / البائع", city:"المدينة / المنطقة",
+    address:"العنوان بالتفصيل / الموقع", orderLink:"رابط المتجر أو الطلب (اختياري)",
+    extraInfo:"معلومات إضافية عن الشراء (اختياري)", cancel:"إلغاء", saveProduct:"حفظ المنتج",
+    uploading:"جارٍ الرفع والحفظ…", imageReady:"الصورة جاهزة. احفظ المنتج لرفعها ومشاركتها مع الجميع.",
+    badImage:"يرجى اختيار ملف صورة.", imageProcess:"تعذّر معالجة الصورة. جرّب صورة أخرى.",
+    nameRequired:"يرجى إدخال اسم المنتج.", priceInvalid:"أدخل سعرًا صحيحًا يساوي صفرًا أو أكثر.",
+    urlInvalid:"رابط المتجر غير صحيح. استخدم رابطًا يبدأ بـ http:// أو https://.",
+    productSaved:"تم حفظ المنتج في متجر RAMOAS المشترك.", productDeleted:"تم حذف المنتج من المتجر المشترك.",
+    deleteConfirm:"هل تريد حذف هذا المنتج من قائمة المنتجات المشتركة؟", exportDone:"تم تصدير نسخة المنتجات الاحتياطية.",
+    importConfirm:"هل تريد استيراد هذه النسخة إلى المتجر المشترك؟", importDone:"تم استيراد نسخة المنتجات المشتركة.",
+    importInvalid:"هذا الملف ليس نسخة احتياطية من RAMOAS.", loginFailed:"تعذّر تسجيل الدخول. حاول مرة أخرى.",
+    invalidLogin:"اسم المستخدم أو كلمة المرور غير صحيحة.", signInReady:"لم يتم إعداد تسجيل الدخول بعد. حاول مرة أخرى لاحقًا.",
+    placeNumber:"مكان الشراء", remove:"إزالة", mapContact:"تواصل مع البائع لمعرفة الموقع بالتحديد."
+  }
+};
+let currentLang = localStorage.getItem("ramoas_language") === "ar" ? "ar" : "en";
+function tr(key) { return (STRINGS[currentLang] && STRINGS[currentLang][key]) || STRINGS.en[key] || key; }
+function applyLanguage() {
+  document.documentElement.lang = currentLang === "ar" ? "ar" : "en";
+  document.documentElement.dir = currentLang === "ar" ? "rtl" : "ltr";
+  document.getElementById("languageToggle").textContent = tr("languageButton");
+  document.getElementById("languageToggle").setAttribute("aria-label", currentLang === "ar" ? "Change language to English" : "تغيير اللغة إلى العربية");
+  document.querySelectorAll("#navLinks a").forEach((link, index) => link.textContent = tr(["navHome","navShop","navFeatures","navAbout"][index]));
+  document.querySelector(".brand-name span").textContent = currentLang === "ar" ? "لعبة البطاقات الممتعة" : "THE ULTIMATE CARD GAME";
+  document.getElementById("openAdmin").textContent = tr("adminPanel");
+  document.querySelector(".eyebrow").textContent = tr("eyebrow");
+  document.querySelector(".hero-inner h1").innerHTML = tr("heroTitle");
+  document.querySelector(".hero-copy").textContent = tr("heroCopy");
+  document.querySelector(".hero-actions .btn-primary").innerHTML = tr("explore");
+  document.querySelector(".hero-actions .btn-ghost").textContent = tr("discover");
+  document.querySelector(".hero-note span:last-child").innerHTML = tr("oneDeck");
+  document.querySelector(".hero-stamp").innerHTML = tr("playTogether");
+  document.querySelector(".price-float span").textContent = tr("startingAt");
+  document.querySelector(".price-float small").textContent = tr("cardGame");
+  document.querySelector("#shop .section-kicker").textContent = tr("collection");
+  document.querySelector("#shop h2").textContent = tr("shopTitle");
+  document.querySelector("#shop .section-intro").textContent = tr("shopIntro");
+  document.querySelector("#features .section-kicker").textContent = tr("featuresKicker");
+  document.querySelector("#features h2").innerHTML = tr("featuresTitle");
+  const features = document.querySelectorAll(".feature");
+  [["peopleTitle","peopleDesc"],["fastTitle","fastDesc"],["ownTitle","ownDesc"]].forEach((keys,index)=>{
+    features[index].querySelector("h3").textContent = tr(keys[0]);
+    features[index].querySelector("p").textContent = tr(keys[1]);
+  });
+  document.querySelector(".about-copy .section-kicker").textContent = tr("aboutKicker");
+  document.querySelector(".about-copy h2").innerHTML = tr("aboutTitle");
+  document.querySelector(".about-copy p").textContent = tr("aboutDesc");
+  document.querySelector(".footer-small").textContent = tr("footerTagline");
+  document.querySelectorAll(".footer-actions a")[0].textContent = tr("shop");
+  document.querySelectorAll(".footer-actions a")[1].textContent = tr("about");
+  document.getElementById("footerAdmin").textContent = tr("adminAccess");
+  document.getElementById("adminTitle").textContent = tr("adminTitle");
+  document.getElementById("detailTitle").textContent = tr("productDetails");
+  renderProducts();
+}
+document.getElementById("languageToggle").addEventListener("click", () => {
+  currentLang = currentLang === "en" ? "ar" : "en";
+  localStorage.setItem("ramoas_language", currentLang);
+  applyLanguage();
+});
 
 function normalizeProduct(product) {
   return {
