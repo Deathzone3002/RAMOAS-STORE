@@ -428,39 +428,72 @@ function escapeHTML(value) {
     document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.addEventListener('click', event => { if (event.target === backdrop) closeModal(backdrop.id); }));
     document.addEventListener('keydown', event => { if (event.key === 'Escape') document.querySelectorAll('.modal-backdrop.open').forEach(modal => closeModal(modal.id)); });
 
-    function openAdmin() {
-      openModal('adminModal');
-      if (adminUnlocked) renderAdminDashboard(); else renderAdminLogin();
-    }
-    document.getElementById('openAdmin').addEventListener('click', openAdmin);
-    document.getElementById('footerAdmin').addEventListener('click', openAdmin);
+    async function openAdmin() {
+  openModal("adminModal");
+  const sessionResult = await supabase.auth.getSession();
+  adminUnlocked = sessionResult.data.session?.user?.app_metadata?.role === "admin";
+  if (adminUnlocked) {
+    try { await loadSharedCatalog(); renderAdminDashboard(); }
+    catch (error) { adminUnlocked = false; renderAdminLogin(error.message); }
+  } else {
+    renderAdminLogin();
+  }
+}
+document.getElementById("openAdmin").addEventListener("click", openAdmin);
+document.getElementById("footerAdmin").addEventListener("click", openAdmin);
 
-    function renderAdminLogin() {
-      document.getElementById('adminTitle').textContent = 'Admin access';
-      document.getElementById('adminModalBody').innerHTML = `<div class="login-box"><div class="lock-icon">🔐</div><h3>Welcome back, admin.</h3><p>Sign in to manage products, prices, icons and buying locations.</p><form id="loginForm"><div class="field" style="text-align:left"><label for="adminPassword">Admin password</label><input id="adminPassword" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Enter admin password" required></div><div class="form-error" id="loginError" role="alert"></div><button class="full-btn" type="submit">Unlock admin panel →</button></form><div class="admin-warning">This starter website stores catalogue edits in this browser only. For a public shop where every visitor sees admin changes, connect a secure shared database and server-side admin authentication before launch.</div></div>`;
-      document.getElementById('loginForm').addEventListener('submit', async event => {
-        event.preventDefault();
-        const input = document.getElementById('adminPassword');
-        const button = event.currentTarget.querySelector('button');
-        const error = document.getElementById('loginError');
-        button.disabled = true; button.textContent = 'Checking…'; error.textContent = '';
-        try {
-          const valid = await verifyAdminPassword(input.value);
-          if (valid) { adminUnlocked = true; renderAdminDashboard(); }
-          else { error.textContent = 'That password is not correct. Please try again.'; input.select(); }
-        } catch (err) { error.textContent = err.message; }
-        finally { button.disabled = false; button.textContent = 'Unlock admin panel →'; }
+function renderAdminLogin(message) {
+  document.getElementById("adminTitle").textContent = "Admin access";
+  document.getElementById("adminModalBody").innerHTML =
+    '<div class="login-box"><div class="lock-icon">🔐</div><h3>Welcome back, admin.</h3>' +
+    '<p>Sign in using your RAMOAS administrator username.</p><form id="loginForm">' +
+    '<div class="field" style="text-align:left"><label for="adminUsername">Username</label>' +
+    '<input id="adminUsername" type="text" value="RAMOAS ADMIN" readonly autocomplete="username"></div>' +
+    '<div class="field" style="text-align:left"><label for="adminPassword">Password</label>' +
+    '<input id="adminPassword" type="password" autocomplete="current-password" placeholder="Enter admin password" required></div>' +
+    '<div class="form-error" id="loginError" role="alert">' + escapeHTML(message || "") + '</div>' +
+    '<button class="full-btn" type="submit">Unlock admin panel →</button></form>' +
+    '<div class="admin-warning">Your admin account is protected by Supabase authentication. No email address is needed on this screen.</div></div>';
+
+  document.getElementById("loginForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const input = document.getElementById("adminPassword");
+    const button = event.currentTarget.querySelector("button");
+    const error = document.getElementById("loginError");
+    button.disabled = true; button.textContent = "Checking…"; error.textContent = "";
+    try {
+      const response = await fetch(SUPABASE_URL + "/functions/v1/ramoas-admin-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLISHABLE_KEY },
+        body: JSON.stringify({
+          username: document.getElementById("adminUsername").value,
+          password: input.value
+        })
       });
-      setTimeout(() => document.getElementById('adminPassword')?.focus(), 60);
+      const result = await response.json();
+      if (!response.ok || !result.session) throw new Error(result.error || "Invalid username or password.");
+      const sessionResult = await supabase.auth.setSession(result.session);
+      if (sessionResult.error) throw sessionResult.error;
+      adminUnlocked = true;
+      await loadSharedCatalog();
+      renderAdminDashboard();
+    } catch (err) {
+      error.textContent = err.message || "Sign-in could not be completed.";
+      input.select();
+    } finally {
+      button.disabled = false; button.textContent = "Unlock admin panel →";
     }
+  });
+  setTimeout(() => document.getElementById("adminPassword")?.focus(), 60);
+}
 
-    function renderAdminDashboard() {
+function renderAdminDashboard() {
       document.getElementById('adminTitle').textContent = 'Catalogue manager';
       const rows = catalog.products.length ? catalog.products.map(product => `<div class="admin-product-row"><img src="${escapeHTML(product.image)}" alt="" onerror="this.src='assets/ramoas-box.webp'"><div class="admin-product-meta"><strong>${escapeHTML(product.icon)} ${escapeHTML(product.name)}</strong><span>${escapeHTML(money(product.price))} · ${product.stores.length} buying place(s)</span></div><div class="admin-row-actions"><button class="small-btn" data-edit="${escapeHTML(product.id)}">Edit</button><button class="small-btn danger" data-delete="${escapeHTML(product.id)}">Delete</button></div></div>`).join('') : '<div class="empty-hint">Your catalogue is empty. Add your first product.</div>';
-      document.getElementById('adminModalBody').innerHTML = `<div class="admin-toolbar"><p>Manage your products and the places customers can buy them.</p><div class="toolbar-actions"><button class="small-btn" id="exportCatalog">↓ Export backup</button><button class="small-btn" id="importCatalogBtn">↑ Import backup</button><button class="small-btn danger" id="lockAdmin">Lock</button><input id="importCatalogFile" type="file" accept="application/json,.json" hidden></div></div><div class="admin-product-list">${rows}</div><div id="productFormMount"></div><div class="admin-warning"><strong>Saving:</strong> Changes are saved in this browser on this device. They do not automatically sync to other visitors or devices. See README for publishing and shared-database notes.</div>`;
+      document.getElementById('adminModalBody').innerHTML = `<div class="admin-toolbar"><p>Manage your products and the places customers can buy them.</p><div class="toolbar-actions"><button class="small-btn" id="exportCatalog">↓ Export backup</button><button class="small-btn" id="importCatalogBtn">↑ Import backup</button><button class="small-btn danger" id="lockAdmin">Lock</button><input id="importCatalogFile" type="file" accept="application/json,.json" hidden></div></div><div class="admin-product-list">${rows}</div><div id="productFormMount"></div><div class="admin-warning"><strong>Cloud sync:</strong> Products and uploaded photos are saved to the shared RAMOAS database. Changes are visible to all visitors.</div>`;
       document.getElementById('adminModalBody').querySelectorAll('[data-edit]').forEach(button => button.addEventListener('click', () => showProductForm(button.dataset.edit)));
       document.getElementById('adminModalBody').querySelectorAll('[data-delete]').forEach(button => button.addEventListener('click', () => deleteProduct(button.dataset.delete)));
-      document.getElementById('lockAdmin').addEventListener('click', () => { adminUnlocked = false; renderAdminLogin(); });
+      document.getElementById('lockAdmin').addEventListener('click', async () => { adminUnlocked = false; await supabase.auth.signOut(); renderAdminLogin(); });
       document.getElementById('exportCatalog').addEventListener('click', exportCatalog);
       document.getElementById('importCatalogBtn').addEventListener('click', () => document.getElementById('importCatalogFile').click());
       document.getElementById('importCatalogFile').addEventListener('change', importCatalog);
