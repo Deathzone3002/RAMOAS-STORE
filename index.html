@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#21102f">
+  <meta name="description" content="Discover RAMOAS — the ultimate card game. Find the price and where to buy it.">
+  <title>RAMOAS — The Ultimate Card Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #21102f;
+      --purple: #4c167e;
+      --purple-2: #6a25a1;
+      --gold: #f5b923;
+      --gold-light: #ffe7a1;
+      --cream: #fffaf0;
+      --paper: #fffdf8;
+      --muted: #746b79;
+      --line: #eee5d5;
+      --green: #1e754f;
+      --shadow: 0 24px 65px rgba(42, 20, 54, .12);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; color: var(--ink); background: var(--cream); font-family: 'DM Sans', sans-serif; }
+    button, input, textarea { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    a { color: inherit; }
+    .site-header { position: sticky; top: 0; z-index: 20; background: rgba(255,250,240,.88); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(238,229,213,.8); }
+    .nav-wrap { width: min(1160px, calc(100% - 44px)); height: 78px; margin: auto; display:flex; align-items:center; justify-content:space-between; gap:24px; }
+    .brand { display:flex; align-items:center; gap:10px; text-decoration:none; min-width:0; }
+    .brand img { width: 72px; height: 48px; object-fit:contain; mix-blend-mode:multiply; }
+    .brand-name { font-family:Manrope,sans-serif; font-size:17px; font-weight:900; letter-spacing:.12em; }
+    .brand-name span { display:block; font-family:'DM Sans',sans-serif; font-size:9px; font-weight:800; letter-spacing:.19em; color:var(--muted); margin-top:1px; }
+    .nav-links { display:flex; align-items:center; gap:30px; }
+    .nav-links a { text-decoration:none; font-size:13px; font-weight:700; color:#5d5363; transition:color .2s; }
+    .nav-links a:hover { color:var(--purple-2); }
+    .admin-btn { border:1px solid #d9c5e9; border-radius:999px; background:#fff; color:var(--purple); padding:11px 17px; font-size:12px; font-weight:800; cursor:pointer; transition:.2s; }
+    .admin-btn:hover { background:var(--purple); color:white; border-color:var(--purple); transform:translateY(-1px); }
+    .menu-toggle { display:none; border:0; background:transparent; font-size:25px; cursor:pointer; color:var(--ink); }
+    .hero { position:relative; overflow:hidden; background: radial-gradient(circle at 8% 12%, rgba(255,224,147,.55), transparent 25%), linear-gradient(125deg,#2b123d 0%,#35104f 53%,#4b1675 100%); color:white; }
+    .hero:after { content:""; position:absolute; width:520px; height:520px; right:-170px; top:-240px; border:1px solid rgba(255,255,255,.13); border-radius:50%; box-shadow:0 0 0 55px rgba(255,255,255,.025),0 0 0 110px rgba(255,255,255,.02); pointer-events:none; }
+    .hero-inner { position:relative; z-index:1; width:min(1160px,calc(100% - 44px)); min-height:570px; margin:auto; display:grid; grid-template-columns:1fr 1.02fr; align-items:center; gap:48px; padding:65px 0 72px; }
+    .eyebrow { display:inline-flex; align-items:center; gap:9px; color:#ffe4a0; text-transform:uppercase; letter-spacing:.17em; font-weight:800; font-size:10px; }
+    .eyebrow:before { content:""; display:block; width:24px; height:2px; background:var(--gold); }
+    h1 { font-family:Manrope,sans-serif; font-size:clamp(42px,5.5vw,70px); line-height:1.02; letter-spacing:-.055em; margin:20px 0 18px; max-width:620px; }
+    h1 .gold { color:var(--gold); text-shadow:0 5px 0 rgba(0,0,0,.16); }
+    .hero-copy { max-width:475px; color:#e4d8eb; line-height:1.75; font-size:15px; margin:0 0 28px; }
+    .hero-actions { display:flex; flex-wrap:wrap; align-items:center; gap:13px; }
+    .btn-primary,.btn-ghost { display:inline-flex; align-items:center; justify-content:center; gap:10px; border-radius:999px; padding:15px 22px; text-decoration:none; font-size:13px; font-weight:900; cursor:pointer; transition:transform .2s, box-shadow .2s, background .2s; }
+    .btn-primary { color:#2b1731; background:linear-gradient(135deg,#ffd976,#f3b51e); border:0; box-shadow:0 10px 26px rgba(245,185,35,.2); }
+    .btn-primary:hover { transform:translateY(-3px); box-shadow:0 15px 32px rgba(245,185,35,.28); }
+    .btn-ghost { color:white; border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.05); }
+    .btn-ghost:hover { background:rgba(255,255,255,.12); transform:translateY(-2px); }
+    .hero-note { margin-top:26px; display:flex; align-items:center; gap:10px; color:#cbb9d4; font-size:11px; font-weight:600; }
+    .hero-note strong { color:white; }
+    .hero-visual { position:relative; }
+    .hero-image-frame { position:relative; padding:10px; border-radius:28px; background:linear-gradient(135deg,rgba(255,255,255,.32),rgba(255,255,255,.05)); box-shadow:0 30px 80px rgba(0,0,0,.3); transform:rotate(1.7deg); }
+    .hero-image-frame:before { content:""; position:absolute; inset:-1px; border-radius:28px; border:1px solid rgba(255,255,255,.25); pointer-events:none; }
+    .hero-image-frame img { display:block; width:100%; aspect-ratio:1.5 / 1; object-fit:cover; border-radius:20px; }
+    .price-float { position:absolute; right:-18px; bottom:-23px; min-width:145px; padding:14px 19px; border-radius:17px; background:#fffaf0; color:var(--ink); box-shadow:0 18px 45px rgba(0,0,0,.25); transform:rotate(-3deg); }
+    .price-float span { display:block; text-transform:uppercase; color:#857a89; font-size:9px; letter-spacing:.15em; font-weight:900; }
+    .price-float strong { display:block; font:900 27px Manrope,sans-serif; margin-top:2px; }
+    .price-float small { color:var(--purple-2); font-size:10px; font-weight:900; }
+    .hero-stamp { position:absolute; left:-27px; top:-28px; width:83px; height:83px; border-radius:50%; background:var(--gold); color:#321642; display:grid; place-items:center; text-align:center; font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:.08em; line-height:1.25; transform:rotate(-12deg); box-shadow:0 9px 28px rgba(0,0,0,.2); border:5px solid rgba(255,255,255,.35); }
+    .section { width:min(1160px,calc(100% - 44px)); margin:auto; padding:92px 0; }
+    .section-kicker { color:var(--purple-2); text-transform:uppercase; letter-spacing:.17em; font-size:10px; font-weight:900; }
+    .section-heading { display:flex; align-items:end; justify-content:space-between; gap:24px; margin-bottom:30px; }
+    h2 { font:900 clamp(29px,4vw,42px)/1.1 Manrope,sans-serif; letter-spacing:-.045em; margin:10px 0 0; }
+    .section-intro { max-width:380px; color:var(--muted); font-size:13px; line-height:1.7; margin:0; }
+    .products-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(265px,1fr)); gap:22px; }
+    .product-card { overflow:hidden; border-radius:23px; border:1px solid var(--line); background:var(--paper); box-shadow:0 9px 28px rgba(42,20,54,.045); transition:transform .25s,box-shadow .25s; }
+    .product-card:hover { transform:translateY(-6px); box-shadow:var(--shadow); }
+    .product-image { position:relative; padding:13px; background:linear-gradient(145deg,#f8ebd4,#fdf8ef); }
+    .product-image img { width:100%; aspect-ratio:1.45 / 1; object-fit:cover; border-radius:15px; display:block; }
+    .product-icon { position:absolute; top:22px; left:22px; width:43px; height:43px; border-radius:14px; display:grid; place-items:center; background:rgba(255,255,255,.94); box-shadow:0 5px 15px rgba(30,15,40,.12); font-size:23px; }
+    .product-info { padding:20px 21px 21px; }
+    .product-topline { display:flex; align-items:start; justify-content:space-between; gap:12px; }
+    .product-name { font:900 19px Manrope,sans-serif; margin:0; letter-spacing:-.03em; }
+    .product-price { flex-shrink:0; font:900 18px Manrope,sans-serif; color:var(--purple-2); }
+    .product-desc { color:var(--muted); font-size:12px; line-height:1.65; min-height:39px; margin:10px 0 17px; }
+    .product-bottom { display:flex; justify-content:space-between; align-items:center; gap:12px; padding-top:14px; border-top:1px solid var(--line); }
+    .stock-note { color:#827788; font-size:10px; font-weight:700; }
+    .find-btn { border:0; border-radius:999px; padding:10px 15px; background:var(--ink); color:white; font-size:11px; font-weight:900; cursor:pointer; transition:.2s; }
+    .find-btn:hover { background:var(--purple-2); transform:translateY(-1px); }
+    .empty-hint { border:1px dashed #dac9e5; background:#fff; color:#6f6078; padding:17px; border-radius:14px; font-size:12px; line-height:1.6; }
+    .features { background:#f4ecdf; border-top:1px solid #eee3d2; border-bottom:1px solid #eee3d2; }
+    .features-inner { width:min(1160px,calc(100% - 44px)); margin:auto; padding:70px 0; }
+    .feature-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:28px; }
+    .feature { padding:24px; border-radius:18px; background:rgba(255,255,255,.72); border:1px solid rgba(224,211,191,.7); }
+    .feature-icon { width:42px; height:42px; border-radius:13px; display:grid; place-items:center; background:#f3e2bd; font-size:20px; margin-bottom:16px; }
+    .feature h3 { font:800 15px Manrope,sans-serif; margin:0 0 7px; }
+    .feature p { color:var(--muted); font-size:12px; line-height:1.65; margin:0; }
+    .about-band { width:min(1160px,calc(100% - 44px)); margin:0 auto; padding:75px 0 88px; display:grid; grid-template-columns:.7fr 1.3fr; align-items:center; gap:45px; }
+    .about-logo { padding:20px; background:#fff; border:1px solid var(--line); border-radius:23px; box-shadow:var(--shadow); }
+    .about-logo img { display:block; width:100%; mix-blend-mode:multiply; }
+    .about-copy p { color:var(--muted); font-size:13px; line-height:1.8; max-width:630px; }
+    .site-footer { background:#21102f; color:#e7ddeb; padding:30px 0; }
+    .footer-inner { width:min(1160px,calc(100% - 44px)); margin:auto; display:flex; align-items:center; justify-content:space-between; gap:20px; }
+    .footer-brand { font:900 14px Manrope,sans-serif; letter-spacing:.13em; color:white; }
+    .footer-small { color:#bbaac5; font-size:10px; margin-top:5px; }
+    .footer-actions { display:flex; align-items:center; gap:18px; }
+    .footer-actions a { color:#d7c8df; font-size:11px; font-weight:700; text-decoration:none; }
+    .footer-actions button { border:1px solid #6b507a; border-radius:999px; color:#fff; background:transparent; padding:9px 14px; font-size:10px; font-weight:800; cursor:pointer; }
+    .footer-actions button:hover { background:#fff; color:var(--ink); }
+    .modal-backdrop { position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(22,9,31,.66); backdrop-filter:blur(7px); }
+    .modal-backdrop.open { display:flex; }
+    .modal { width:min(760px,100%); max-height:min(88vh,900px); overflow:auto; border-radius:24px; background:var(--paper); box-shadow:0 30px 100px rgba(0,0,0,.35); animation:pop .18s ease-out; }
+    @keyframes pop { from { opacity:0; transform:translateY(10px) scale(.99); } to { opacity:1; transform:translateY(0) scale(1); } }
+    .modal-head { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; padding:21px 24px; background:rgba(255,253,248,.95); backdrop-filter:blur(12px); border-bottom:1px solid var(--line); }
+    .modal-head h2 { margin:0; font-size:20px; }
+    .close-btn { width:36px; height:36px; border:0; border-radius:50%; background:#f1e9dc; color:var(--ink); font-size:20px; cursor:pointer; }
+    .modal-body { padding:24px; }
+    .login-box { max-width:390px; margin:8px auto 18px; text-align:center; }
+    .lock-icon { width:58px; height:58px; display:grid; place-items:center; background:#f2e5ff; border-radius:18px; margin:0 auto 17px; font-size:25px; }
+    .login-box h3 { font:900 21px Manrope,sans-serif; margin:0 0 8px; }
+    .login-box p { color:var(--muted); font-size:12px; line-height:1.6; margin:0 0 22px; }
+    .field { display:flex; flex-direction:column; gap:7px; margin-bottom:15px; }
+    .field label { color:#4f4357; font-size:11px; font-weight:900; }
+    .field input,.field textarea { width:100%; border:1px solid #e4d9e9; border-radius:11px; padding:12px 13px; background:white; color:var(--ink); outline:none; font-size:13px; transition:border .2s,box-shadow .2s; }
+    .field input:focus,.field textarea:focus { border-color:#a66acb; box-shadow:0 0 0 3px rgba(106,37,161,.1); }
+    .field textarea { resize:vertical; min-height:78px; }
+    .field-hint { color:#8a7f8f; font-size:10px; line-height:1.5; }
+    .form-error { color:#a52c38; font-size:11px; font-weight:700; min-height:16px; margin:4px 0 9px; }
+    .full-btn { width:100%; border:0; border-radius:12px; background:var(--purple); color:white; padding:13px 17px; font-weight:900; font-size:12px; cursor:pointer; }
+    .full-btn:hover { background:var(--purple-2); }
+    .full-btn.gold-btn { color:#2b1731; background:var(--gold); }
+    .admin-toolbar { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; align-items:center; margin-bottom:20px; }
+    .admin-toolbar p { margin:0; color:var(--muted); font-size:11px; line-height:1.5; }
+    .toolbar-actions { display:flex; flex-wrap:wrap; gap:8px; }
+    .small-btn { border:1px solid #e2d5e9; background:#fff; color:var(--purple); border-radius:10px; padding:9px 12px; font-size:10px; font-weight:900; cursor:pointer; }
+    .small-btn:hover { background:#f6effb; }
+    .small-btn.danger { color:#a52c38; border-color:#efd4d6; }
+    .admin-product-list { display:grid; gap:10px; }
+    .admin-product-row { display:flex; align-items:center; gap:13px; padding:12px; border:1px solid var(--line); border-radius:14px; background:#fff; }
+    .admin-product-row img { width:62px; height:55px; object-fit:cover; border-radius:9px; background:#f5ead8; }
+    .admin-product-meta { flex:1; min-width:0; }
+    .admin-product-meta strong { display:block; font:800 13px Manrope,sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .admin-product-meta span { display:block; color:var(--muted); font-size:10px; margin-top:3px; }
+    .admin-row-actions { display:flex; gap:6px; }
+    .admin-form { border:1px solid #e7dbea; border-radius:17px; padding:18px; margin-top:19px; background:#fcf8ff; }
+    .admin-form h3 { margin:0 0 16px; font:900 16px Manrope,sans-serif; }
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
+    .form-grid .span-2 { grid-column:1/-1; }
+    .store-editor { border-top:1px solid #e9dfee; padding-top:17px; margin-top:3px; }
+    .store-editor-head { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom:12px; }
+    .store-editor-head h4 { margin:0; font:800 13px Manrope,sans-serif; }
+    .store-block { border:1px solid #eadfee; border-radius:13px; background:white; padding:13px; margin-bottom:11px; }
+    .store-block-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+    .store-block-head strong { font-size:11px; }
+    .store-block .field { margin-bottom:10px; }
+    .store-block .field:last-child { margin-bottom:0; }
+    .file-input { font-size:11px !important; padding:9px !important; }
+    .form-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:16px; }
+    .secondary-btn { border:1px solid #dfd3e5; background:#fff; color:#55445f; border-radius:11px; padding:12px 16px; font-size:11px; font-weight:900; cursor:pointer; }
+    .detail-product { display:grid; grid-template-columns:1fr 1fr; gap:21px; }
+    .detail-product > img { width:100%; height:100%; max-height:300px; object-fit:cover; border-radius:17px; background:#f5ead8; }
+    .detail-product h3 { margin:7px 0 8px; font:900 23px Manrope,sans-serif; }
+    .detail-price { color:var(--purple-2); font:900 24px Manrope,sans-serif; }
+    .detail-desc { color:var(--muted); font-size:12px; line-height:1.7; }
+    .store-list { display:grid; gap:10px; margin-top:18px; }
+    .store-item { padding:14px; border-radius:14px; border:1px solid var(--line); background:#fff; }
+    .store-item strong { font:800 13px Manrope,sans-serif; }
+    .store-item p { color:var(--muted); margin:5px 0 10px; font-size:11px; line-height:1.6; }
+    .store-links { display:flex; flex-wrap:wrap; gap:8px; }
+    .store-links a { display:inline-flex; padding:8px 11px; text-decoration:none; border-radius:999px; background:#f1e7f8; color:var(--purple); font-size:10px; font-weight:900; }
+    .store-links a.map-link { background:#e5f2ea; color:#216342; }
+    .toast { position:fixed; z-index:90; left:50%; bottom:24px; transform:translate(-50%,20px); opacity:0; pointer-events:none; background:#21102f; color:white; padding:12px 17px; border-radius:999px; box-shadow:0 9px 30px rgba(0,0,0,.25); font-size:11px; font-weight:800; transition:.25s; max-width:calc(100% - 30px); text-align:center; }
+    .toast.show { opacity:1; transform:translate(-50%,0); }
+    .admin-warning { margin-top:17px; border-radius:12px; background:#fff3dd; border:1px solid #f1dfbb; color:#75531a; padding:11px 13px; font-size:10px; line-height:1.6; }
+    @media (max-width:850px) {
+      .hero-inner { grid-template-columns:1fr 1fr; gap:28px; min-height:510px; }
+      h1 { font-size:clamp(38px,6vw,56px); }
+      .nav-links { gap:17px; }
+      .about-band { gap:25px; }
+    }
+    @media (max-width:650px) {
+      .nav-wrap { width:calc(100% - 30px); height:68px; }
+      .brand img { width:58px; height:40px; }
+      .brand-name { font-size:14px; }
+      .nav-links { display:none; position:absolute; top:68px; left:0; right:0; padding:17px 22px 20px; background:#fffaf0; border-bottom:1px solid var(--line); flex-direction:column; align-items:flex-start; gap:16px; }
+      .nav-links.open { display:flex; }
+      .menu-toggle { display:block; margin-left:auto; }
+      .admin-btn { padding:9px 12px; font-size:10px; }
+      .hero-inner { width:calc(100% - 34px); grid-template-columns:1fr; padding:50px 0 62px; gap:39px; }
+      .hero-copy { font-size:13px; }
+      .hero-visual { width:92%; margin:0 auto; }
+      .hero-stamp { left:-17px; width:70px; height:70px; font-size:9px; }
+      .price-float { right:-8px; }
+      .section { width:calc(100% - 34px); padding:66px 0; }
+      .section-heading { display:block; }
+      .section-intro { margin-top:13px; }
+      .feature-grid { grid-template-columns:1fr; }
+      .features-inner { width:calc(100% - 34px); padding:60px 0; }
+      .about-band { width:calc(100% - 34px); grid-template-columns:1fr; padding:62px 0; }
+      .about-logo { max-width:360px; margin:auto; }
+      .footer-inner { width:calc(100% - 34px); align-items:flex-start; flex-direction:column; }
+      .footer-actions { flex-wrap:wrap; }
+      .modal-backdrop { padding:9px; }
+      .modal { max-height:94vh; border-radius:18px; }
+      .modal-head { padding:16px 18px; }
+      .modal-body { padding:17px; }
+      .form-grid { grid-template-columns:1fr; }
+      .form-grid .span-2 { grid-column:auto; }
+      .admin-product-row { align-items:flex-start; }
+      .admin-product-row img { width:52px; height:48px; }
+      .admin-row-actions { flex-direction:column; }
+      .detail-product { grid-template-columns:1fr; }
+      .detail-product > img { max-height:220px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="#home" aria-label="RAMOAS home">
+        <img src="assets/ramoas-logo.webp" alt="RAMOAS crown logo">
+        <span class="brand-name">RAMOAS<span>THE ULTIMATE CARD GAME</span></span>
+      </a>
+      <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+      <nav class="nav-links" id="navLinks" aria-label="Main navigation">
+        <a href="#home">Home</a>
+        <a href="#shop">Shop</a>
+        <a href="#features">The experience</a>
+        <a href="#about">About</a>
+      </nav>
+      <button class="admin-btn" id="openAdmin">⚙ Admin panel</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="hero-inner">
+        <div>
+          <div class="eyebrow">Bring everyone to the table</div>
+          <h1>Make game night <span class="gold">legendary.</span></h1>
+          <p class="hero-copy">Meet RAMOAS — a bold, colourful card game made for big laughs, friendly competition and unforgettable moments. Pick your crew, deal the cards and let the fun begin.</p>
+          <div class="hero-actions">
+            <a class="btn-primary" href="#shop">Explore the game <span aria-hidden="true">↗</span></a>
+            <a class="btn-ghost" href="#features">Discover RAMOAS</a>
+          </div>
+          <div class="hero-note"><span>♛</span><span><strong>One deck.</strong> Endless game-night energy.</span></div>
+        </div>
+        <div class="hero-visual">
+          <div class="hero-stamp">Play<br>together<br>★</div>
+          <div class="hero-image-frame"><img src="assets/ramoas-box.webp" alt="RAMOAS card game box and colourful letter cards"></div>
+          <div class="price-float"><span>Starting at</span><strong>150 EGP</strong><small>RAMOAS card game</small></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="shop">
+      <div class="section-heading">
+        <div><div class="section-kicker">The RAMOAS collection</div><h2>Find your next favourite.</h2></div>
+        <p class="section-intro">See the current price and the places selling each item. Buying locations and product details are managed by the store admin.</p>
+      </div>
+      <div class="products-grid" id="productsGrid" aria-live="polite"></div>
+    </section>
+
+    <section class="features" id="features">
+      <div class="features-inner">
+        <div class="section-kicker">More than just cards</div>
+        <h2>Made for moments<br>worth remembering.</h2>
+        <div class="feature-grid">
+          <article class="feature"><div class="feature-icon">👥</div><h3>Bring your people</h3><p>Gather friends and family around one table and turn an ordinary evening into a proper game night.</p></article>
+          <article class="feature"><div class="feature-icon">⚡</div><h3>Fast, lively fun</h3><p>Bright cards and a playful atmosphere keep the energy moving from the first round to the last.</p></article>
+          <article class="feature"><div class="feature-icon">👑</div><h3>Make it your game</h3><p>Set up your group, learn the rules and create your own RAMOAS memories together.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="about-band" id="about">
+      <div class="about-logo"><img src="assets/ramoas-logo.webp" alt="RAMOAS logo artwork"></div>
+      <div class="about-copy"><div class="section-kicker">Welcome to RAMOAS</div><h2>Good people.<br>Great cards. Big energy.</h2><p>RAMOAS is all about making time together more exciting. This official-style product page keeps the catalogue, prices and buying information in one simple place. Check back for new products and updated store locations.</p></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div><div class="footer-brand">RAMOAS</div><div class="footer-small">The ultimate card game · Made for game night</div></div>
+      <div class="footer-actions"><a href="#shop">Shop</a><a href="#about">About</a><button id="footerAdmin">Admin access</button></div>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop" id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+    <div class="modal">
+      <div class="modal-head"><h2 id="adminTitle">Admin access</h2><button class="close-btn" data-close="adminModal" aria-label="Close">×</button></div>
+      <div class="modal-body" id="adminModalBody"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal">
+      <div class="modal-head"><h2 id="detailTitle">Product details</h2><button class="close-btn" data-close="detailModal" aria-label="Close">×</button></div>
+      <div class="modal-body" id="detailModalBody"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    'use strict';
+    const STORAGE_KEY = 'ramoas_catalog_v1';
+    const ADMIN_SALT = 'vZAb0jAhykuMa6brxdhVdA==';
+    const ADMIN_HASH = 'VuA5JvDOHomgV2N8IQyEcENP/KvJ+UvvnkcD5Q2oU7o=';
+    const PBKDF2_ITERATIONS = 180000;
+    const DEFAULT_CATALOG = {
+      version: 1,
+      products: [{
+        id: 'ramoas-card-game',
+        name: 'RAMOAS Card Game',
+        price: 150,
+        icon: '👑',
+        description: 'The ultimate card game. Bring your friends together for a colourful, lively game night.',
+        image: 'assets/ramoas-box.webp',
+        stores: []
+      }]
+    };
+
+    let catalog = loadCatalog();
+    let adminUnlocked = false;
+    let editingId = null;
+    let toastTimer = null;
+
+    function clone(value) { return JSON.parse(JSON.stringify(value)); }
+    function loadCatalog() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return clone(DEFAULT_CATALOG);
+        const parsed = JSON.parse(saved);
+        if (!parsed || !Array.isArray(parsed.products)) return clone(DEFAULT_CATALOG);
+        return { version: 1, products: parsed.products.map(normalizeProduct) };
+      } catch (error) {
+        console.warn('Could not read saved RAMOAS catalogue:', error);
+        return clone(DEFAULT_CATALOG);
+      }
+    }
+    function normalizeProduct(product) {
+      return {
+        id: String(product.id || makeId()),
+        name: String(product.name || 'Untitled product'),
+        price: Number.isFinite(Number(product.price)) ? Number(product.price) : 0,
+        icon: String(product.icon || '🎁'),
+        description: String(product.description || ''),
+        image: String(product.image || 'assets/ramoas-box.webp'),
+        stores: Array.isArray(product.stores) ? product.stores.map(store => ({
+          name: String(store.name || ''), city: String(store.city || ''), address: String(store.address || ''),
+          url: String(store.url || ''), note: String(store.note || '')
+        })) : []
+      };
+    }
+    function saveCatalog() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(catalog));
+        renderProducts();
+        return true;
+      } catch (error) {
+        console.error(error);
+        showToast('Could not save. The image may be too large; try a smaller image.');
+        return false;
+      }
+    }
+    function makeId() { return 'item-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
+    }
+    function money(value) {
+      return new Intl.NumberFormat('en-EG', { maximumFractionDigits: 2 }).format(Number(value) || 0) + ' EGP';
+    }
+    function safeUrl(value) {
+      try {
+        const url = new URL(value);
+        return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+      } catch { return ''; }
+    }
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2900);
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById('productsGrid');
+      if (!catalog.products.length) {
+        grid.innerHTML = '<div class="empty-hint">There are no products in the catalogue yet. New items added by the admin will appear here.</div>';
+        return;
+      }
+      grid.innerHTML = catalog.products.map(product => {
+        const storeCount = product.stores.filter(s => s.name || s.address || s.url).length;
+        const locationLabel = storeCount ? `${storeCount} buying ${storeCount === 1 ? 'place' : 'places'} listed` : 'Buying location coming soon';
+        return `<article class="product-card">
+          <div class="product-image"><img src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}" onerror="this.src='assets/ramoas-box.webp'"><span class="product-icon" aria-hidden="true">${escapeHTML(product.icon)}</span></div>
+          <div class="product-info"><div class="product-topline"><h3 class="product-name">${escapeHTML(product.name)}</h3><div class="product-price">${escapeHTML(money(product.price))}</div></div>
+          <p class="product-desc">${escapeHTML(product.description)}</p>
+          <div class="product-bottom"><span class="stock-note">${escapeHTML(locationLabel)}</span><button class="find-btn" data-product="${escapeHTML(product.id)}">${storeCount ? 'Where to buy ↗' : 'View details →'}</button></div></div>
+        </article>`;
+      }).join('');
+      grid.querySelectorAll('[data-product]').forEach(button => button.addEventListener('click', () => openProductDetails(button.dataset.product)));
+    }
+
+    function openProductDetails(id) {
+      const product = catalog.products.find(item => item.id === id);
+      if (!product) return;
+      const validStores = product.stores.filter(store => store.name || store.address || store.url);
+      const storeMarkup = validStores.length ? validStores.map(store => {
+        const mapsQuery = [store.name, store.address, store.city].filter(Boolean).join(', ');
+        const mapsUrl = mapsQuery ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(mapsQuery) : '';
+        const buyUrl = safeUrl(store.url);
+        return `<div class="store-item"><strong>📍 ${escapeHTML(store.name || 'Buying place')}</strong><p>${escapeHTML([store.address, store.city].filter(Boolean).join(', ') || 'Contact the seller for the exact location.')}${store.note ? '<br>' + escapeHTML(store.note) : ''}</p><div class="store-links">${mapsUrl ? `<a class="map-link" href="${escapeHTML(mapsUrl)}" target="_blank" rel="noopener">Get directions ↗</a>` : ''}${buyUrl ? `<a href="${escapeHTML(buyUrl)}" target="_blank" rel="noopener">Visit / order ↗</a>` : ''}</div></div>`;
+      }).join('') : '<div class="empty-hint">No buying place has been added yet. Check back soon — the store admin can add shop names, addresses and order links from the Admin panel.</div>';
+      document.getElementById('detailTitle').textContent = product.name;
+      document.getElementById('detailModalBody').innerHTML = `<div class="detail-product"><img src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}" onerror="this.src='assets/ramoas-box.webp'"><div><div class="section-kicker">${escapeHTML(product.icon)} RAMOAS COLLECTION</div><h3>${escapeHTML(product.name)}</h3><div class="detail-price">${escapeHTML(money(product.price))}</div><p class="detail-desc">${escapeHTML(product.description)}</p></div></div><div class="store-list"><div class="section-kicker">Where to buy</div>${storeMarkup}</div>`;
+      openModal('detailModal');
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); document.body.style.overflow = 'hidden'; }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+      if (!document.querySelector('.modal-backdrop.open')) document.body.style.overflow = '';
+    }
+    document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => closeModal(button.dataset.close)));
+    document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.addEventListener('click', event => { if (event.target === backdrop) closeModal(backdrop.id); }));
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') document.querySelectorAll('.modal-backdrop.open').forEach(modal => closeModal(modal.id)); });
+
+    async function verifyAdminPassword(password) {
+      if (!window.crypto || !crypto.subtle) throw new Error('Secure password checking needs a modern browser and an HTTPS website (or localhost).');
+      const encoder = new TextEncoder();
+      const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
+      const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: Uint8Array.from(atob(ADMIN_SALT), c => c.charCodeAt(0)), iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' }, key, 256);
+      const actual = btoa(String.fromCharCode(...new Uint8Array(bits)));
+      return actual === ADMIN_HASH;
+    }
+    function openAdmin() {
+      openModal('adminModal');
+      if (adminUnlocked) renderAdminDashboard(); else renderAdminLogin();
+    }
+    document.getElementById('openAdmin').addEventListener('click', openAdmin);
+    document.getElementById('footerAdmin').addEventListener('click', openAdmin);
+
+    function renderAdminLogin() {
+      document.getElementById('adminTitle').textContent = 'Admin access';
+      document.getElementById('adminModalBody').innerHTML = `<div class="login-box"><div class="lock-icon">🔐</div><h3>Welcome back, admin.</h3><p>Sign in to manage products, prices, icons and buying locations.</p><form id="loginForm"><div class="field" style="text-align:left"><label for="adminPassword">Admin password</label><input id="adminPassword" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Enter admin password" required></div><div class="form-error" id="loginError" role="alert"></div><button class="full-btn" type="submit">Unlock admin panel →</button></form><div class="admin-warning">This starter website stores catalogue edits in this browser only. For a public shop where every visitor sees admin changes, connect a secure shared database and server-side admin authentication before launch.</div></div>`;
+      document.getElementById('loginForm').addEventListener('submit', async event => {
+        event.preventDefault();
+        const input = document.getElementById('adminPassword');
+        const button = event.currentTarget.querySelector('button');
+        const error = document.getElementById('loginError');
+        button.disabled = true; button.textContent = 'Checking…'; error.textContent = '';
+        try {
+          const valid = await verifyAdminPassword(input.value);
+          if (valid) { adminUnlocked = true; renderAdminDashboard(); }
+          else { error.textContent = 'That password is not correct. Please try again.'; input.select(); }
+        } catch (err) { error.textContent = err.message; }
+        finally { button.disabled = false; button.textContent = 'Unlock admin panel →'; }
+      });
+      setTimeout(() => document.getElementById('adminPassword')?.focus(), 60);
+    }
+
+    function renderAdminDashboard() {
+      document.getElementById('adminTitle').textContent = 'Catalogue manager';
+      const rows = catalog.products.length ? catalog.products.map(product => `<div class="admin-product-row"><img src="${escapeHTML(product.image)}" alt="" onerror="this.src='assets/ramoas-box.webp'"><div class="admin-product-meta"><strong>${escapeHTML(product.icon)} ${escapeHTML(product.name)}</strong><span>${escapeHTML(money(product.price))} · ${product.stores.length} buying place(s)</span></div><div class="admin-row-actions"><button class="small-btn" data-edit="${escapeHTML(product.id)}">Edit</button><button class="small-btn danger" data-delete="${escapeHTML(product.id)}">Delete</button></div></div>`).join('') : '<div class="empty-hint">Your catalogue is empty. Add your first product.</div>';
+      document.getElementById('adminModalBody').innerHTML = `<div class="admin-toolbar"><p>Manage your products and the places customers can buy them.</p><div class="toolbar-actions"><button class="small-btn" id="exportCatalog">↓ Export backup</button><button class="small-btn" id="importCatalogBtn">↑ Import backup</button><button class="small-btn danger" id="lockAdmin">Lock</button><input id="importCatalogFile" type="file" accept="application/json,.json" hidden></div></div><div class="admin-product-list">${rows}</div><div id="productFormMount"></div><div class="admin-warning"><strong>Saving:</strong> Changes are saved in this browser on this device. They do not automatically sync to other visitors or devices. See README for publishing and shared-database notes.</div>`;
+      document.getElementById('adminModalBody').querySelectorAll('[data-edit]').forEach(button => button.addEventListener('click', () => showProductForm(button.dataset.edit)));
+      document.getElementById('adminModalBody').querySelectorAll('[data-delete]').forEach(button => button.addEventListener('click', () => deleteProduct(button.dataset.delete)));
+      document.getElementById('lockAdmin').addEventListener('click', () => { adminUnlocked = false; renderAdminLogin(); });
+      document.getElementById('exportCatalog').addEventListener('click', exportCatalog);
+      document.getElementById('importCatalogBtn').addEventListener('click', () => document.getElementById('importCatalogFile').click());
+      document.getElementById('importCatalogFile').addEventListener('change', importCatalog);
+      const addButton = document.createElement('button');
+      addButton.className = 'full-btn gold-btn'; addButton.style.marginTop = '14px'; addButton.textContent = '+ Add a new product';
+      addButton.addEventListener('click', () => showProductForm(null));
+      document.getElementById('productFormMount').appendChild(addButton);
+    }
+
+    function showProductForm(id) {
+      editingId = id;
+      const product = id ? catalog.products.find(item => item.id === id) : { name:'', price:'', icon:'✨', description:'', image:'assets/ramoas-box.webp', stores:[] };
+      if (!product) return;
+      const mount = document.getElementById('productFormMount');
+      mount.innerHTML = `<form class="admin-form" id="productForm"><h3>${id ? 'Edit product' : 'Add a new product'}</h3>
+        <div class="form-grid">
+          <div class="field"><label for="productName">Product name *</label><input id="productName" maxlength="70" value="${escapeHTML(product.name)}" placeholder="e.g. RAMOAS Card Game" required></div>
+          <div class="field"><label for="productPrice">Price (EGP) *</label><input id="productPrice" type="number" min="0" step="0.01" value="${escapeHTML(product.price)}" placeholder="150" required></div>
+          <div class="field"><label for="productIcon">Product icon / emoji</label><input id="productIcon" maxlength="8" value="${escapeHTML(product.icon)}" placeholder="👑"></div>
+          <div class="field"><label for="productImageUrl">Image URL (optional)</label><input id="productImageUrl" value="${escapeHTML(product.image.startsWith('data:') ? '' : product.image)}" placeholder="https://example.com/photo.jpg"><span class="field-hint">Or upload an image below. Uploaded images are compressed and saved in this browser.</span></div>
+          <div class="field span-2"><label for="productDescription">Short description</label><textarea id="productDescription" maxlength="260" placeholder="Tell customers about this item…">${escapeHTML(product.description)}</textarea></div>
+          <div class="field span-2"><label for="productImageFile">Upload product image</label><input class="file-input" id="productImageFile" type="file" accept="image/*"></div>
+        </div>
+        <div class="store-editor"><div class="store-editor-head"><h4>📍 Buying places</h4><button type="button" class="small-btn" id="addStore">+ Add place</button></div><div id="storeBlocks"></div><span class="field-hint">Add the shop name and address. A map link is created automatically from the address. You can also add an online order link.</span></div>
+        <div class="form-error" id="productFormError" role="alert"></div><div class="form-actions"><button type="button" class="secondary-btn" id="cancelProductForm">Cancel</button><button type="submit" class="full-btn" style="width:auto;min-width:145px">Save product</button></div>
+      </form>`;
+      const storeBlocks = document.getElementById('storeBlocks');
+      const stores = Array.isArray(product.stores) ? product.stores : [];
+      if (stores.length) stores.forEach(store => addStoreBlock(store));
+      document.getElementById('addStore').addEventListener('click', () => addStoreBlock({}));
+      document.getElementById('cancelProductForm').addEventListener('click', () => { editingId = null; renderAdminDashboard(); });
+      document.getElementById('productImageFile').addEventListener('change', handleImageUpload);
+      document.getElementById('productForm').addEventListener('submit', saveProductForm);
+      mount.scrollIntoView({ behavior:'smooth', block:'nearest' });
+
+      function addStoreBlock(store) {
+        const block = document.createElement('div');
+        block.className = 'store-block';
+        block.innerHTML = `<div class="store-block-head"><strong>Buying place ${storeBlocks.children.length + 1}</strong><button type="button" class="small-btn danger remove-store">Remove</button></div>
+          <div class="form-grid">
+            <div class="field"><label>Shop / seller name</label><input class="store-name" maxlength="80" value="${escapeHTML(store.name || '')}" placeholder="e.g. RAMOAS Official Store"></div>
+            <div class="field"><label>City / area</label><input class="store-city" maxlength="80" value="${escapeHTML(store.city || '')}" placeholder="e.g. Cairo, Egypt"></div>
+            <div class="field span-2"><label>Full address / location</label><input class="store-address" maxlength="180" value="${escapeHTML(store.address || '')}" placeholder="Street, district, building…"></div>
+            <div class="field span-2"><label>Online shop / order link (optional)</label><input class="store-url" type="url" maxlength="300" value="${escapeHTML(store.url || '')}" placeholder="https://…"></div>
+            <div class="field span-2"><label>Extra buying information (optional)</label><input class="store-note" maxlength="150" value="${escapeHTML(store.note || '')}" placeholder="Opening hours, phone, delivery details…"></div>
+          </div>`;
+        block.querySelector('.remove-store').addEventListener('click', () => { block.remove(); renumberStores(); });
+        storeBlocks.appendChild(block);
+      }
+      function renumberStores() { [...storeBlocks.children].forEach((block, index) => block.querySelector('.store-block-head strong').textContent = `Buying place ${index + 1}`); }
+    }
+
+    async function handleImageUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) { showToast('Please choose an image file.'); return; }
+      try {
+        const dataUrl = await compressImage(file);
+        document.getElementById('productForm').dataset.uploadedImage = dataUrl;
+        showToast('Image ready. Save the product to keep it.');
+      } catch (error) { showToast('Could not process that image. Try another file.'); }
+    }
+    function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const max = 1000, scale = Math.min(1, max / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/webp', .78));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function saveProductForm(event) {
+      event.preventDefault();
+      const error = document.getElementById('productFormError');
+      const name = document.getElementById('productName').value.trim();
+      const priceRaw = document.getElementById('productPrice').value;
+      const price = Number(priceRaw);
+      if (!name) { error.textContent = 'Please enter a product name.'; return; }
+      if (priceRaw === '' || !Number.isFinite(price) || price < 0) { error.textContent = 'Enter a valid price of 0 EGP or more.'; return; }
+      const imageUrl = document.getElementById('productImageUrl').value.trim();
+      const safeImageUrl = imageUrl ? safeUrl(imageUrl) : '';
+      if (imageUrl && !safeImageUrl) { error.textContent = 'The image URL must start with http:// or https://.'; return; }
+      const form = document.getElementById('productForm');
+      let image = form.dataset.uploadedImage || (safeImageUrl || (editingId ? catalog.products.find(p => p.id === editingId).image : 'assets/ramoas-box.webp'));
+      const stores = [...document.querySelectorAll('#storeBlocks .store-block')].map(block => ({
+        name: block.querySelector('.store-name').value.trim(),
+        city: block.querySelector('.store-city').value.trim(),
+        address: block.querySelector('.store-address').value.trim(),
+        url: block.querySelector('.store-url').value.trim(),
+        note: block.querySelector('.store-note').value.trim()
+      })).filter(store => store.name || store.city || store.address || store.url || store.note);
+      for (const store of stores) {
+        if (store.url && !safeUrl(store.url)) { error.textContent = 'A shop link is invalid. Use a full http:// or https:// URL.'; return; }
+      }
+      const updated = normalizeProduct({
+        id: editingId || makeId(), name, price,
+        icon: document.getElementById('productIcon').value.trim() || '🎁',
+        description: document.getElementById('productDescription').value.trim(), image, stores
+      });
+      const index = catalog.products.findIndex(item => item.id === updated.id);
+      if (index >= 0) catalog.products[index] = updated; else catalog.products.push(updated);
+      if (saveCatalog()) { editingId = null; renderAdminDashboard(); showToast('Product saved successfully.'); }
+    }
+
+    function deleteProduct(id) {
+      const product = catalog.products.find(item => item.id === id);
+      if (!product || !confirm(`Delete “${product.name}” from the catalogue?`)) return;
+      catalog.products = catalog.products.filter(item => item.id !== id);
+      if (saveCatalog()) { renderAdminDashboard(); showToast('Product deleted.'); }
+    }
+    function exportCatalog() {
+      const blob = new Blob([JSON.stringify(catalog, null, 2)], { type:'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a'); link.href = url; link.download = 'ramoas-catalog-backup.json'; link.click();
+      URL.revokeObjectURL(url); showToast('Catalogue backup exported.');
+    }
+    function importCatalog(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || !Array.isArray(parsed.products)) throw new Error('This file is not a RAMOAS catalogue backup.');
+          if (!confirm(`Import ${parsed.products.length} product(s)? This replaces the current catalogue in this browser.`)) return;
+          catalog = { version:1, products:parsed.products.map(normalizeProduct) };
+          if (saveCatalog()) { renderAdminDashboard(); showToast('Catalogue backup imported.'); }
+        } catch (error) { showToast(error.message || 'Could not import this backup.'); }
+        finally { event.target.value = ''; }
+      };
+      reader.readAsText(file);
+    }
+
+    document.getElementById('menuToggle').addEventListener('click', () => {
+      const nav = document.getElementById('navLinks');
+      const open = nav.classList.toggle('open');
+      document.getElementById('menuToggle').setAttribute('aria-expanded', String(open));
+    });
+    document.querySelectorAll('#navLinks a').forEach(link => link.addEventListener('click', () => {
+      document.getElementById('navLinks').classList.remove('open');
+      document.getElementById('menuToggle').setAttribute('aria-expanded','false');
+    }));
+
+    renderProducts();
+  </script>
+</body>
+</html>
